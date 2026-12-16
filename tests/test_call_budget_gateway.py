@@ -8,7 +8,6 @@ TS-035는 korean_date_context()를 호출부 여섯 곳 중 둘에 빠뜨린 사
 """
 
 import ast
-import asyncio
 import inspect
 import io
 import pathlib
@@ -144,9 +143,7 @@ _INVOCATIONS = {
     "extract_chat_commitments": lambda claim: gemini_service.extract_chat_commitments(
         "김담당: 내일까지 시안 드릴게요", claim=claim
     ),
-    "summarize_upload": lambda claim: asyncio.run(
-        gemini_service.summarize_upload(_dummy_upload(), "요약해라", claim=claim)
-    ),
+    "summarize_upload": lambda claim: gemini_service.summarize_upload(_dummy_upload(), "요약해라", claim=claim),
     "classify_document_category": lambda claim: gemini_service.classify_document_category(
         "요약 내용", claim=claim
     ),

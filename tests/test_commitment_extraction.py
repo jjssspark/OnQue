@@ -212,7 +212,7 @@ def test_summary_survives_commitment_failure(client, db_session, monkeypatch):
     headers = {"Authorization": f"Bearer {token}"}
     group = client.post("/api/v1/groups", json={"name": "A팀"}, headers=headers).json()["data"]
 
-    async def fake_summarize(file, prompt, **kwargs):
+    def fake_summarize(file, prompt, **kwargs):
         return (
             {
                 "headline": "요약됨",

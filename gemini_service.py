@@ -431,7 +431,7 @@ def _as_content_part(content: bytes, filename: str | None, temp_path: str):
         return client.files.upload(file=temp_path)
 
 
-async def summarize_upload(
+def summarize_upload(
     file: UploadFile, prompt: str, *, claim: Callable[[], bool]
 ) -> tuple[dict | None, str]:
     """업로드 파일을 요약해 (구조화 요약, 평문 요약)을 반환한다.
@@ -455,7 +455,7 @@ async def summarize_upload(
         with _timed("document.summarize.file_save"):
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                 temp_path = tmp.name
-                content = await file.read()
+                content = file.file.read()
                 tmp.write(content)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"파일 저장 중 오류: {e}")
