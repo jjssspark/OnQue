@@ -204,7 +204,7 @@ def _classify_or_default(summary_text: str) -> str:
         return "기타"
 
 
-async def _summarize_and_store(
+def _summarize_and_store(
     db: Session,
     group_id: int,
     file: UploadFile,
@@ -213,10 +213,16 @@ async def _summarize_and_store(
     auto_todo: bool,
     category: str | None = None,
 ) -> dict:
-    """요약 → 저장 → (선택) 할 일 등록까지의 공통 흐름."""
+    """요약 → 저장 → (선택) 할 일 등록까지의 공통 흐름.
+
+    이 함수와 두 업로드 엔드포인트는 일부러 async가 아니다. 안에서 부르는
+    Gemini와 DB가 전부 동기 호출이라, async로 두면 요약이 끝날 때까지 이벤트
+    루프가 멈춰 다른 사용자의 요청까지 같이 기다린다. 일반 함수로 두면
+    FastAPI가 별도 스레드에서 돌린다.
+    """
 
     try:
-        structured, summary_text = await gemini_service.summarize_upload(
+        structured, summary_text = gemini_service.summarize_upload(
             file, prompt, claim=call_budget.user_claimer()
         )
     except gemini_service.QuotaExceeded:
@@ -281,7 +287,7 @@ async def _summarize_and_store(
 
 
 @app.post("/summarize-call")
-async def summarize_call(
+def summarize_call(
     group_id: int,
     auto_todo: bool = False,
     file: UploadFile = File(...),
@@ -297,7 +303,7 @@ async def summarize_call(
             detail=f"오디오 파일만 업로드 가능합니다. (현재 content_type: {file.content_type})",
         )
 
-    return await _summarize_and_store(
+    return _summarize_and_store(
         db,
         group_id,
         file,
@@ -312,7 +318,7 @@ ALLOWED_DOCUMENT_EXTENSIONS = {".pdf", ".txt", ".md"}
 
 
 @app.post("/summarize-document")
-async def summarize_document(
+def summarize_document(
     group_id: int,
     auto_todo: bool = False,
     file: UploadFile = File(...),
@@ -329,7 +335,7 @@ async def summarize_document(
             detail=f"pdf, txt, md 파일만 업로드 가능합니다. (현재 확장자: {suffix or '없음'})",
         )
 
-    return await _summarize_and_store(
+    return _summarize_and_store(
         db,
         group_id,
         file,
