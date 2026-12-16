@@ -426,12 +426,11 @@ export function getChatMessages(roomId: number): Promise<ChatMessageRecord[]> {
 
 export function sendChatMessage(
   roomId: number,
-  sender: string,
   content: string,
 ): Promise<ChatSendResult> {
   return request(`/chat/messages?room_id=${roomId}`, {
     method: 'POST',
-    body: JSON.stringify({ sender, content }),
+    body: JSON.stringify({ content }),
   });
 }
 

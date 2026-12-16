@@ -18,6 +18,8 @@ const SUMMARIZE_FN: Record<
   document: summarizeDocument,
 };
 
+const MAX_UPLOAD_MB = 50;
+
 const STAGES = ['파일 업로드', 'AI 분석', '리포트 정리'] as const;
 
 type UploadPanelProps = {
@@ -76,6 +78,11 @@ export function UploadPanel({
     const extension = dot >= 0 ? next.name.slice(dot).toLowerCase() : '';
     if (!acceptedExtensions.includes(extension)) {
       setErrorMsg(acceptHint);
+      return;
+    }
+    // 다 올린 뒤에 거절당하지 않게 먼저 본다. 실제 제한은 서버가 건다(main.py).
+    if (next.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setErrorMsg(`파일은 ${MAX_UPLOAD_MB}MB까지 올릴 수 있습니다.`);
       return;
     }
     setFile(next);
