@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# 같은 브랜치에 연달아 push하면 앞 실행은 필요 없다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      # DB는 메모리 SQLite, Gemini는 가짜라 비밀값이 필요 없다(tests/conftest.py).
+      - run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: onque-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: onque-frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      # 타입 검사도 여기서 함께 돈다. eslint는 기존 에러 5건을 정리한 뒤 넣는다.
+      - run: npm run build
