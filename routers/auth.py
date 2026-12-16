@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -6,12 +7,16 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+import login_guard
 from auth import create_access_token, get_current_user, hash_password, verify_password
 from db import get_db
 from models import Group, GroupInvitation, User
 from routers.groups import get_user_groups_with_role, join_group
 
 router = APIRouter(prefix="/api/v1", tags=["auth"])
+
+# 없는 이메일에도 같은 시간을 쓰려고 대신 비교하는 해시. 맞는 비밀번호는 없다.
+_DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
 
 
 class SignupBody(BaseModel):
@@ -21,7 +26,7 @@ class SignupBody(BaseModel):
 
 
 class LoginBody(BaseModel):
-    email: str
+    email: str = Field(max_length=320)
     password: str
 
 
@@ -67,12 +72,20 @@ def signup(body: SignupBody, db: Session = Depends(get_db)):
 
 @router.post("/auth/login")
 def login(body: LoginBody, db: Session = Depends(get_db)):
+    login_guard.check_and_count(db, body.email)
+
     user = db.scalar(select(User).where(User.email == body.email))
-    if not user or not verify_password(body.password, user.password_hash):
+    # 사용자가 없어도 비밀번호 확인을 거친다. 건너뛰면 응답이 훨씬 빨라서 시간만
+    # 재도 가입 여부가 드러난다.
+    password_ok = verify_password(
+        body.password, user.password_hash if user else _DUMMY_PASSWORD_HASH
+    )
+    if not user or not password_ok:
         raise HTTPException(
             status_code=401,
             detail={"code": "AUTH_INVALID_CREDENTIALS", "message": "이메일 또는 비밀번호가 올바르지 않습니다."},
         )
+    login_guard.clear(db, body.email)
 
     token = create_access_token(user.id)
     return {
