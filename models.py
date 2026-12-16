@@ -311,3 +311,18 @@ class CallBudget(Base):
 
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     calls: Mapped[int] = mapped_column(nullable=False, server_default="0")
+
+
+class LoginAttempt(Base):
+    """이메일별 로그인 시도 횟수. 성공하면 지운다(login_guard).
+
+    users에 컬럼으로 두지 않는다. 가입하지 않은 이메일도 똑같이 세야 막히는지
+    여부로 가입을 알아낼 수 없다.
+    """
+
+    __tablename__ = "login_attempts"
+
+    email: Mapped[str] = mapped_column(Text, primary_key=True)
+    attempts: Mapped[int] = mapped_column(nullable=False)
+    # 이 시각이 지나면 횟수를 새로 센다. 한도를 채운 뒤에는 막힌 것이 풀리는 시각이다.
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -195,7 +195,7 @@ erDiagram
     chat_rooms |o--o{ commitments : "나온 방"
 ```
 
-여기에 `call_budget`이 따로 하나 더 있어 모두 14개다. 거의 모든 표가 `groups`에 연결되는데,
+여기에 `call_budget`(AI 호출 수)과 `login_attempts`(로그인 시도 횟수)가 따로 있어 모두 15개다. 거의 모든 표가 `groups`에 연결되는데,
 데이터를 팀 단위로 나누기 때문이다. `call_budget`만 혼자인 이유는 AI 한도가 팀별이 아니라
 서비스 전체에 하나라서다.
 
