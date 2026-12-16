@@ -125,10 +125,51 @@ async def unhandled_exception_handler(request, exc: Exception):
         },
     )
 
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+
+# multipart 본문은 파일 말고도 구분선과 헤더만큼 더 크다. 딱 맞는 파일까지
+# 헤더 단계에서 잘리지 않게 여유를 둔다. 정확한 크기는 핸들러가 다시 본다.
+_MULTIPART_OVERHEAD_BYTES = 1024 * 1024
+
+
+def _upload_too_large_error() -> dict:
+    return {
+        "code": "UPLOAD_FILE_TOO_LARGE",
+        "message": f"파일은 {MAX_UPLOAD_BYTES // (1024 * 1024)}MB까지 올릴 수 있습니다.",
+    }
+
+
+@app.middleware("http")
+async def reject_oversized_body(request, call_next):
+    """본문을 받기 전에 헤더만 보고 끊는다.
+
+    FastAPI는 로그인 확인보다 본문을 먼저 읽는다. 여기서 막지 않으면 로그인하지
+    않은 사람도 큰 파일을 서버 디스크에 쌓을 수 있다.
+    """
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > MAX_UPLOAD_BYTES + _MULTIPART_OVERHEAD_BYTES:
+        return JSONResponse(
+            status_code=413,
+            content={"success": False, "data": None, "error": _upload_too_large_error()},
+        )
+    return await call_next(request)
+
+
+# API를 부를 수 있는 화면 주소. 쉼표로 여러 개를 적는다.
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS", "http://localhost:3000,https://onque-frontend.vercel.app"
+    ).split(",")
+    if origin.strip()
+]
+
+# 크기 검사보다 나중에 등록해 바깥에 둔다. 안쪽이면 413 응답에 CORS 헤더가
+# 안 붙어 브라우저가 안내 문구를 읽지 못한다.
+# 로그인은 쿠키가 아니라 Authorization 헤더로 하므로 credentials는 필요 없다.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 개발 중이라 전체 허용, 나중엔 도메인 제한 추천
-    allow_credentials=True,
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -220,6 +261,9 @@ def _summarize_and_store(
     루프가 멈춰 다른 사용자의 요청까지 같이 기다린다. 일반 함수로 두면
     FastAPI가 별도 스레드에서 돌린다.
     """
+
+    if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=_upload_too_large_error())
 
     try:
         structured, summary_text = gemini_service.summarize_upload(
@@ -625,7 +669,6 @@ def delete_schedule(
 
 
 class ChatMessageCreate(BaseModel):
-    sender: str
     content: str
 
 
@@ -650,6 +693,7 @@ def _serialize_message(message: ChatMessage) -> dict:
 
 
 BOT_SENDER = "비서"
+CHAT_DELETE_NOTICE = "할 일과 일정은 채팅에서 지우지 않습니다. 대시보드의 비서에게 지워달라고 하면 확인 후 삭제합니다."
 
 # 명령어와 안내 문구. /help 응답이 이 목록에서 그대로 만들어지므로 한 곳만 고치면 된다.
 CHAT_COMMANDS = {
@@ -945,6 +989,11 @@ def list_chat_messages(
 
 
 def _apply_extracted_actions(db: Session, group_id: int, actions: dict) -> None:
+    """채팅에서 뽑은 변경을 반영한다. 삭제는 하지 않는다.
+
+    힌트는 모델이 고른 키워드라 글자 일부만 맞아도 엉뚱한 항목이 걸린다. 완료는
+    되돌릴 수 있지만 삭제는 못 되돌리므로, 사람이 승인하는 비서 화면에 맡긴다.
+    """
     for item in actions.get("add_todos", []):
         content = (item.get("content") or "").strip()
         if not content:
@@ -957,21 +1006,14 @@ def _apply_extracted_actions(db: Session, group_id: int, actions: dict) -> None:
             )
         )
 
-    if actions.get("complete_todo_hints") or actions.get("delete_todo_hints"):
+    if actions.get("complete_todo_hints"):
         open_todos = db.scalars(
             select(Todo).where(Todo.group_id == group_id, Todo.is_done.is_(False))
         ).all()
-        for hint in actions.get("complete_todo_hints", []):
+        for hint in actions["complete_todo_hints"]:
             for todo in open_todos:
                 if not todo.is_done and _hint_matches(todo.content, hint):
                     todo.is_done = True
-                    break
-
-        all_todos = db.scalars(select(Todo).where(Todo.group_id == group_id)).all()
-        for hint in actions.get("delete_todo_hints", []):
-            for todo in all_todos:
-                if _hint_matches(todo.content, hint):
-                    db.delete(todo)
                     break
 
     for item in actions.get("add_schedules", []):
@@ -980,14 +1022,6 @@ def _apply_extracted_actions(db: Session, group_id: int, actions: dict) -> None:
         if not title or not scheduled:
             continue
         db.add(Schedule(group_id=group_id, title=title, scheduled_date=scheduled))
-
-    if actions.get("delete_schedule_hints"):
-        all_schedules = db.scalars(select(Schedule).where(Schedule.group_id == group_id)).all()
-        for hint in actions.get("delete_schedule_hints", []):
-            for schedule in all_schedules:
-                if _hint_matches(schedule.title, hint):
-                    db.delete(schedule)
-                    break
 
 
 def _post_bot_message(db: Session, room_id: int, text: str) -> ChatMessage:
@@ -1107,7 +1141,7 @@ def create_chat_message(
     if not content:
         raise HTTPException(status_code=400, detail="메시지 내용이 비어 있습니다.")
 
-    user_message = ChatMessage(room_id=room_id, sender=body.sender, content=content, is_bot=False)
+    user_message = ChatMessage(room_id=room_id, sender=current_user.name, content=content, is_bot=False)
     db.add(user_message)
     db.commit()
     db.refresh(user_message)
@@ -1135,8 +1169,11 @@ def create_chat_message(
             db.commit()
             # 실패는 이제 안내 문구를 싣고 온다. 빈 문자열은 모델이 정말 빈 답을
             # 준 경우뿐이고, 그때 빈 말풍선을 남기지 않는다.
-            if turn["reply"]:
-                bot_message = _post_bot_message(db, room_id, turn["reply"])
+            reply = turn["reply"]
+            if turn.get("delete_todo_hints") or turn.get("delete_schedule_hints"):
+                reply = f"{reply}\n\n{CHAT_DELETE_NOTICE}".strip()
+            if reply:
+                bot_message = _post_bot_message(db, room_id, reply)
     except gemini_service.QuotaExceeded:
         ai_errors.raise_ai_budget_exhausted()
 
