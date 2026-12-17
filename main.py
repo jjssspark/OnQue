@@ -478,6 +478,16 @@ def _serialize_todo(todo: Todo) -> dict:
     }
 
 
+def _require_todo_content(content: str) -> str:
+    cleaned = content.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "TODO_CONTENT_REQUIRED", "message": "할 일 내용이 비어 있습니다."},
+        )
+    return cleaned
+
+
 @app.get("/todos")
 def list_todos(
     group_id: int,
@@ -502,16 +512,10 @@ def create_todo(
     """요약 리포트에서 액션 아이템을 골라 등록할 때 쓰는 수동 생성 엔드포인트."""
     require_group_member(current_user, body.group_id, db)
 
-    content = body.content.strip()
-    if not content:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": "TODO_CONTENT_REQUIRED", "message": "할 일 내용이 비어 있습니다."},
-        )
-
     todo = Todo(
         group_id=body.group_id,
-        content=content,
+        content=_require_todo_content(body.content),
+        # 요약 화면이 AI가 뽑은 날짜를 그대로 보낸다. 날짜를 못 읽어도 등록은 막지 않는다.
         due_date=_parse_date(body.due_date or ""),
     )
     db.add(todo)
@@ -534,9 +538,17 @@ def update_todo(
     if body.is_done is not None:
         todo.is_done = body.is_done
     if body.content is not None:
-        todo.content = body.content
+        todo.content = _require_todo_content(body.content)
     if body.due_date is not None:
-        todo.due_date = _parse_date(body.due_date)
+        due_date = _parse_date(body.due_date)
+        # 빈 문자열은 마감일을 지우라는 뜻이다. 못 읽는 날짜까지 같이 처리하면
+        # 오타 하나로 원래 마감일이 사라진다.
+        if body.due_date and not due_date:
+            raise HTTPException(
+                status_code=400,
+                detail={"code": "TODO_DATE_INVALID", "message": "due_date 형식이 올바르지 않습니다. (YYYY-MM-DD)"},
+            )
+        todo.due_date = due_date
     db.commit()
     db.refresh(todo)
     return _serialize_todo(todo)
@@ -577,6 +589,26 @@ def _serialize_schedule(schedule: Schedule) -> dict:
     }
 
 
+def _require_schedule_title(title: str) -> str:
+    cleaned = title.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "SCHEDULE_TITLE_REQUIRED", "message": "일정 제목이 비어 있습니다."},
+        )
+    return cleaned
+
+
+def _require_schedule_date(value: str) -> date:
+    parsed = _parse_date(value)
+    if not parsed:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "SCHEDULE_DATE_INVALID", "message": "scheduled_date 형식이 올바르지 않습니다. (YYYY-MM-DD)"},
+        )
+    return parsed
+
+
 @app.post("/schedules")
 def create_schedule(
     body: ScheduleCreate,
@@ -584,13 +616,11 @@ def create_schedule(
     db: Session = Depends(get_db),
 ):
     require_group_member(current_user, body.group_id, db)
-    scheduled = _parse_date(body.scheduled_date)
-    if not scheduled:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": "SCHEDULE_DATE_INVALID", "message": "scheduled_date 형식이 올바르지 않습니다. (YYYY-MM-DD)"},
-        )
-    schedule = Schedule(group_id=body.group_id, title=body.title, scheduled_date=scheduled)
+    schedule = Schedule(
+        group_id=body.group_id,
+        title=_require_schedule_title(body.title),
+        scheduled_date=_require_schedule_date(body.scheduled_date),
+    )
     db.add(schedule)
     db.commit()
     db.refresh(schedule)
@@ -632,11 +662,9 @@ def update_schedule(
         )
     require_group_member(current_user, schedule.group_id, db)
     if body.title is not None:
-        schedule.title = body.title
+        schedule.title = _require_schedule_title(body.title)
     if body.scheduled_date is not None:
-        parsed = _parse_date(body.scheduled_date)
-        if parsed:
-            schedule.scheduled_date = parsed
+        schedule.scheduled_date = _require_schedule_date(body.scheduled_date)
     db.commit()
     db.refresh(schedule)
     return _serialize_schedule(schedule)
