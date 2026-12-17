@@ -6,7 +6,7 @@
 
 [![Live](https://img.shields.io/badge/Live-onque--frontend.vercel.app-1B4FA8?style=flat-square)](https://onque-frontend.vercel.app)
 [![Tests](https://img.shields.io/badge/tests-403%20passing-1F4D3D?style=flat-square)](#테스트)
-[![Troubleshooting](https://img.shields.io/badge/트러블슈팅-38건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
+[![Troubleshooting](https://img.shields.io/badge/트러블슈팅-41건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
 [![ADR](https://img.shields.io/badge/ADR-7건-12376F?style=flat-square)](docs/adr/)
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
@@ -134,14 +134,15 @@ Gemini 무료 티어는 하루 20건이 전부다. 요약도 비서도 같은 �
 여기서 검증 방식을 바꿨다. 통과하는 테스트를 늘리는 대신, 구현을 일부러 되돌려
 그 테스트가 실제로 실패하는지 확인한다.
 
-> [TROUBLESHOOTING.md](TROUBLESHOOTING.md)에 38건이 쌓여 있다.
+> [TROUBLESHOOTING.md](TROUBLESHOOTING.md)에 41건이 쌓여 있다.
 > 틀린 가설과 실패한 시도를 지우지 않고 남겼다.
 
 ## 문서
 
 | 문서 | 내용 |
 |---|---|
-| [트러블슈팅 기록](TROUBLESHOOTING.md) | 막힌 문제 38건. 증상·원인·시도했지만 안 된 것·해결·검증 |
+| [구조도](docs/ARCHITECTURE.md) | 전체 구조, 배포, ERD, 요약과 약속 찾기 흐름도 |
+| [트러블슈팅 기록](TROUBLESHOOTING.md) | 막힌 문제 41건. 증상·원인·시도했지만 안 된 것·해결·검증 |
 | [아키텍처 결정 기록](docs/adr/) | 왜 그렇게 정했는지 7건. 버린 대안과 이유 포함 |
 | [기능별 설계 문서](docs/specs/) | 기능마다 배경·설계·범위 밖·알려진 한계 (10건) |
 | [구현 계획](docs/plans/) | 설계를 작업 단위로 쪼갠 것 (11건) |
@@ -209,7 +210,7 @@ cd onque-frontend && npm test     # 프론트엔드 (vitest)
 ├── permissions.py          그룹·채팅방 2단 권한 검사
 ├── routers/                auth · groups · commitments · assistant · announcements
 ├── scripts/                마이그레이션 8개, 데모 시드, 성능 측정 2개
-├── tests/                  pytest 28개 파일
+├── tests/                  pytest 30개 파일
 ├── onque-frontend/         Next.js 앱
 └── docs/
     ├── adr/                결정 기록 7건
