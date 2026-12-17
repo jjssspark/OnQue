@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     PrimaryKeyConstraint,
     Text,
     UniqueConstraint,
@@ -124,6 +125,7 @@ class Announcement(Base):
 
 class Todo(Base):
     __tablename__ = "todos"
+    __table_args__ = (Index("ix_todos_group", "group_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("groups.id"), nullable=False)
@@ -143,6 +145,7 @@ class Todo(Base):
 
 class Schedule(Base):
     __tablename__ = "schedules"
+    __table_args__ = (Index("ix_schedules_group", "group_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id"), nullable=True)
@@ -162,6 +165,7 @@ class Schedule(Base):
 class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
+        Index("ix_documents_group", "group_id"),
         CheckConstraint(
             f"category IN {DOCUMENT_CATEGORIES}", name="ck_documents_category"
         ),
@@ -216,6 +220,7 @@ class ChatRoomMember(Base):
 
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
+    __table_args__ = (Index("ix_chat_messages_room_created", "room_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # 그룹은 방을 통해서만 안다. 여기 group_id를 함께 두면 방과 어긋날 수 있다.
@@ -248,6 +253,7 @@ class Commitment(Base):
 
     __tablename__ = "commitments"
     __table_args__ = (
+        Index("ix_commitments_group", "group_id"),
         CheckConstraint(
             f"status IN {COMMITMENT_STATUSES}", name="ck_commitments_status"
         ),
