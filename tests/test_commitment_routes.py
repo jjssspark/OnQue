@@ -1,5 +1,6 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
+import commitment_service
 from models import ChatRoom, ChatRoomMember, Client, Commitment, Group, User
 
 
@@ -155,7 +156,7 @@ def test_list_rejects_limit_over_100(client, db_session):
 
 def test_due_soon_and_overdue_are_computed(client, db_session):
     headers, group_a, _ = _setup(client)
-    today = date.today()
+    today = commitment_service.today_kst()
     _seed(
         db_session, group_a, content="지남", status="confirmed",
         due_date=today - timedelta(days=1),

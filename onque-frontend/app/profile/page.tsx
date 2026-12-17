@@ -65,12 +65,12 @@ export default function ProfilePage() {
   return (
     <PageShell eyebrow="Profile" title="내 프로필" description="계정 정보와 비밀번호를 관리합니다.">
       <div className="space-y-6">
-        <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-foreground">내 정보</h2>
+        <section className="rounded-md border border-rule bg-card p-5">
+          <h2 className="text-sm font-bold text-ink">내 정보</h2>
 
           <form onSubmit={handleSaveName} className="mt-4 space-y-3">
             <div>
-              <label htmlFor="profile-name" className="mb-1 block text-xs font-semibold text-foreground/50">
+              <label htmlFor="profile-name" className="mb-1 block text-xs font-semibold text-ink-2">
                 이름
               </label>
               <input
@@ -78,23 +78,23 @@ export default function ProfilePage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                className="w-full max-w-xs rounded-md border border-rule bg-card-2 px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <span className="mb-1 block text-xs font-semibold text-foreground/50">이메일</span>
-              <p className="text-sm text-foreground/70">{user?.email}</p>
+              <span className="mb-1 block text-xs font-semibold text-ink-2">이메일</span>
+              <p className="text-sm text-ink-2">{user?.email}</p>
             </div>
 
             <div>
-              <span className="mb-1 block text-xs font-semibold text-foreground/50">가입일</span>
-              <p className="text-sm text-foreground/70">{user ? formatDate(user.created_at) : '-'}</p>
+              <span className="mb-1 block text-xs font-semibold text-ink-2">가입일</span>
+              <p className="text-sm text-ink-2">{user ? formatDate(user.created_at) : '-'}</p>
             </div>
 
-            {nameError && <p className="text-sm text-red-500">{nameError}</p>}
+            {nameError && <p className="text-sm text-late">{nameError}</p>}
             {nameNotice && (
-              <p className="rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+              <p className="rounded-md border border-blue/20 bg-blue-wash px-3 py-2 text-sm text-blue-deep">
                 {nameNotice}
               </p>
             )}
@@ -102,19 +102,19 @@ export default function ProfilePage() {
             <button
               type="submit"
               disabled={nameBusy || !name.trim()}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-blue px-4 py-2 text-sm font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               {nameBusy ? '저장 중...' : '이름 저장'}
             </button>
           </form>
         </section>
 
-        <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-foreground">비밀번호 변경</h2>
+        <section className="rounded-md border border-rule bg-card p-5">
+          <h2 className="text-sm font-bold text-ink">비밀번호 변경</h2>
 
           <form onSubmit={handleChangePassword} className="mt-4 space-y-3">
             <div>
-              <label htmlFor="profile-current-password" className="mb-1 block text-xs font-semibold text-foreground/50">
+              <label htmlFor="profile-current-password" className="mb-1 block text-xs font-semibold text-ink-2">
                 현재 비밀번호
               </label>
               <input
@@ -122,12 +122,12 @@ export default function ProfilePage() {
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                className="w-full max-w-xs rounded-md border border-rule bg-card-2 px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="profile-new-password" className="mb-1 block text-xs font-semibold text-foreground/50">
+              <label htmlFor="profile-new-password" className="mb-1 block text-xs font-semibold text-ink-2">
                 새 비밀번호
               </label>
               <input
@@ -135,13 +135,13 @@ export default function ProfilePage() {
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                className="w-full max-w-xs rounded-md border border-rule bg-card-2 px-3 py-2 text-sm"
               />
             </div>
 
-            {passwordError && <p className="text-sm text-red-500">{passwordError}</p>}
+            {passwordError && <p className="text-sm text-late">{passwordError}</p>}
             {passwordNotice && (
-              <p className="rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+              <p className="rounded-md border border-blue/20 bg-blue-wash px-3 py-2 text-sm text-blue-deep">
                 {passwordNotice}
               </p>
             )}
@@ -149,7 +149,7 @@ export default function ProfilePage() {
             <button
               type="submit"
               disabled={passwordBusy || !currentPassword || !newPassword}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-blue px-4 py-2 text-sm font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               {passwordBusy ? '변경 중...' : '비밀번호 변경'}
             </button>
@@ -158,21 +158,21 @@ export default function ProfilePage() {
 
         <ReceivedInvitations onChanged={refreshMe} />
 
-        <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-foreground">소속 팀</h2>
+        <section className="rounded-md border border-rule bg-card p-5">
+          <h2 className="text-sm font-bold text-ink">소속 팀</h2>
 
           {groups.length === 0 ? (
-            <p className="mt-3 text-sm text-foreground/40">아직 소속된 팀이 없습니다.</p>
+            <p className="mt-3 text-sm text-ink-3">아직 소속된 팀이 없습니다.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-border">
+            <ul className="mt-3 divide-y divide-rule">
               {groups.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <p className="text-sm text-foreground">{g.name}</p>
+                  <p className="text-sm text-ink">{g.name}</p>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                       g.role === 'admin'
-                        ? 'bg-brand/10 text-brand'
-                        : 'bg-foreground/5 text-foreground/50'
+                        ? 'bg-blue-wash text-blue-deep'
+                        : 'bg-paper text-ink-2'
                     }`}
                   >
                     {g.role === 'admin' ? '관리자' : '멤버'}

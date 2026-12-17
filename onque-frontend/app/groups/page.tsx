@@ -130,9 +130,9 @@ export default function GroupsPage() {
     >
       <ReceivedInvitations onChanged={refreshMe} />
 
-      {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
+      {error && <p className="mt-4 text-sm text-late">{error}</p>}
       {notice && (
-        <p className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+        <p className="mt-4 rounded-md border border-blue/20 bg-blue-wash px-3 py-2 text-sm text-blue-deep">
           {notice}
         </p>
       )}
@@ -144,12 +144,12 @@ export default function GroupsPage() {
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
             placeholder="새 그룹 이름"
-            className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm sm:max-w-xs"
+            className="flex-1 rounded-md border border-rule bg-card px-3 py-2 text-sm sm:max-w-xs"
           />
           <button
             type="submit"
             disabled={busy || !newGroupName.trim()}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-blue px-4 py-2 text-sm font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
           >
             그룹 만들기
           </button>
@@ -157,9 +157,9 @@ export default function GroupsPage() {
       )}
 
       {groups.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-border p-10 text-center">
-          <h2 className="text-sm font-bold text-foreground">아직 속한 팀이 없습니다</h2>
-          <p className="mt-2 text-sm text-foreground/60">
+        <div className="mt-8 rounded-md border border-dashed border-rule p-10 text-center">
+          <h2 className="text-sm font-bold text-ink">아직 속한 팀이 없습니다</h2>
+          <p className="mt-2 text-sm text-ink-2">
             팀을 만들면 동료를 이메일로 초대할 수 있습니다.
           </p>
           <form onSubmit={handleCreateGroup} className="mt-6 flex justify-center gap-2">
@@ -168,12 +168,12 @@ export default function GroupsPage() {
               value={newGroupName}
               onChange={(e) => setNewGroupName(e.target.value)}
               placeholder="팀 이름"
-              className="w-full max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+              className="w-full max-w-xs rounded-md border border-rule bg-card px-3 py-2 text-sm"
             />
             <button
               type="submit"
               disabled={busy || !newGroupName.trim()}
-              className="shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="shrink-0 rounded-md bg-blue px-4 py-2 text-sm font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               팀 만들기
             </button>
@@ -186,10 +186,10 @@ export default function GroupsPage() {
               <button
                 key={g.id}
                 onClick={() => setSelectedGroupId(g.id)}
-                className={`w-full rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                className={`w-full rounded-md px-3 py-2 text-left text-sm font-semibold transition-colors ${
                   selectedGroupId === g.id
-                    ? 'bg-brand text-brand-foreground'
-                    : 'border border-border bg-surface text-foreground/70 hover:bg-foreground/5'
+                    ? 'bg-blue text-card-2'
+                    : 'border border-rule bg-card text-ink-2 hover:bg-blue-wash'
                 }`}
               >
                 {g.name}
@@ -198,27 +198,27 @@ export default function GroupsPage() {
           </nav>
 
           <div className="space-y-6">
-            <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-              <h2 className="text-sm font-bold text-foreground">멤버 {members.length}</h2>
-              <ul className="mt-3 divide-y divide-border">
+            <section className="rounded-md border border-rule bg-card p-5">
+              <h2 className="text-sm font-bold text-ink">멤버 {members.length}</h2>
+              <ul className="mt-3 divide-y divide-rule">
                 {members.map((m) => (
                   <li key={m.id} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
-                      <p className="truncate text-sm text-foreground">
+                      <p className="truncate text-sm text-ink">
                         {m.name}
                         {m.role === 'admin' && (
-                          <span className="ml-2 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                          <span className="ml-2 rounded-full bg-blue-wash px-2 py-0.5 text-[10px] font-semibold text-blue-deep">
                             관리자
                           </span>
                         )}
                       </p>
-                      <p className="truncate font-mono text-[11px] text-foreground/40">{m.email}</p>
+                      <p className="truncate font-mono text-[11px] text-ink-3">{m.email}</p>
                     </div>
                     {isAdmin && (
                       <button
                         onClick={() => handleRemoveMember(m.id)}
                         disabled={busy}
-                        className="shrink-0 text-[11px] text-foreground/30 hover:text-red-500 disabled:opacity-50"
+                        className="shrink-0 text-[11px] text-ink-3 hover:text-late disabled:opacity-50"
                       >
                         제외
                       </button>
@@ -229,9 +229,9 @@ export default function GroupsPage() {
             </section>
 
             {isAdmin && (
-              <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-                <h2 className="text-sm font-bold text-foreground">이메일로 초대</h2>
-                <p className="mt-1 text-xs leading-relaxed text-foreground/45">
+              <section className="rounded-md border border-rule bg-card p-5">
+                <h2 className="text-sm font-bold text-ink">이메일로 초대</h2>
+                <p className="mt-1 text-xs leading-relaxed text-ink-3">
                   아직 가입 전이어도 초대해 둘 수 있습니다. 상대가 초대를 수락해야 이 그룹에
                   합류합니다.
                 </p>
@@ -241,12 +241,12 @@ export default function GroupsPage() {
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-foreground/25 focus:border-brand focus:outline-none"
+                    className="min-w-0 flex-1 rounded-md border border-rule bg-card-2 px-3 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-blue focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={busy || !inviteEmail.trim()}
-                    className="shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="shrink-0 rounded-md bg-blue px-4 py-2 text-sm font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     초대
                   </button>
@@ -254,22 +254,22 @@ export default function GroupsPage() {
 
                 {invitations.length > 0 && (
                   <>
-                    <h3 className="mt-5 font-mono text-[10px] uppercase tracking-widest text-foreground/35">
+                    <h3 className="mt-5 font-mono text-[10px] uppercase tracking-widest text-ink-3">
                       가입 대기 {invitations.length}
                     </h3>
-                    <ul className="mt-2 divide-y divide-border">
+                    <ul className="mt-2 divide-y divide-rule">
                       {invitations.map((inv) => (
                         <li
                           key={inv.id}
                           className="flex items-center justify-between gap-3 py-2.5"
                         >
-                          <p className="min-w-0 truncate font-mono text-xs text-foreground/60">
+                          <p className="min-w-0 truncate font-mono text-xs text-ink-2">
                             {inv.email}
                           </p>
                           <button
                             onClick={() => handleCancelInvitation(inv.id)}
                             disabled={busy}
-                            className="shrink-0 text-[11px] text-foreground/30 transition-colors hover:text-red-400 disabled:opacity-50"
+                            className="shrink-0 text-[11px] text-ink-3 transition-colors hover:text-late disabled:opacity-50"
                           >
                             취소
                           </button>

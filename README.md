@@ -5,8 +5,8 @@
 **통화와 문서, 팀 채팅에서 할 일과 마감을 자동으로 뽑아 정리하는 업무 도구**
 
 [![Live](https://img.shields.io/badge/Live-onque--frontend.vercel.app-1B4FA8?style=flat-square)](https://onque-frontend.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-357%20passing-1F4D3D?style=flat-square)](#테스트)
-[![Troubleshooting](https://img.shields.io/badge/트러블슈팅-38건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
+[![Tests](https://img.shields.io/badge/tests-403%20passing-1F4D3D?style=flat-square)](#테스트)
+[![Troubleshooting](https://img.shields.io/badge/트러블슈팅-42건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
 [![ADR](https://img.shields.io/badge/ADR-7건-12376F?style=flat-square)](docs/adr/)
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
@@ -30,15 +30,15 @@
 
 ---
 
-녹음 파일이나 문서를 올리면 AI가 요약하고, 팀 채팅에서 `@비서`를 부르면 대화를 읽어
-할 일과 일정을 등록한다. 뽑힌 항목은 대시보드에서 급한 순으로 모아 보고, 각 항목이
-어느 대화 어느 문장에서 나왔는지 근거를 함께 확인할 수 있다.
+녹음 파일이나 문서를 올리면 AI가 요약하고, 팀 채팅에서 `/help`로 AI를 부르면 대화를 읽어
+할 일과 일정을 등록한다. 뽑힌 항목은 대시보드에서 급한 순으로 모아 보고, 약속은
+어느 문장에서 나왔는지 근거를 함께 확인할 수 있다.
 
 <div align="center">
 
 | 커밋 | 백엔드 테스트 | 테스트 / 소스 | 트러블슈팅 | ADR |
 |:---:|:---:|:---:|:---:|:---:|
-| 221 | 357개 통과 | 6,674줄 / 5,577줄 | 38건 | 7건 |
+| 258+ | 403개 통과 | 7,259줄 / 6,207줄 | 42건 | 7건 |
 
 </div>
 
@@ -59,13 +59,20 @@
 |---|---|
 | 통화 요약 | 녹음 파일을 올리면 콜 리포트로 정리 |
 | 문서 요약 | PDF·텍스트에서 핵심만 뽑아 구조화 |
-| 팀 채팅 | `@비서`가 대화를 읽고 할 일·일정을 자동 등록 |
+| 팀 채팅 | `/help`로 부른 AI가 대화를 읽고 할 일·일정을 자동 등록 |
 | 약속 추적 | 통화·문서·채팅에서 나온 약속을 근거 문장과 함께 관리 |
 | 대시보드 | 할 일과 약속을 급한 순으로 통합해 표시 |
 | 팀 관리 | 그룹 단위 격리, 초대, 역할 관리 |
 
-<!-- 채팅 화면 스크린샷 자리. docs/images/chat.png 로 저장하고 아래 주석을 풀면 된다.
-     <div align="center"><img src="docs/images/chat.png" alt="팀 채팅 화면" width="900"></div> -->
+<div align="center">
+
+<img src="docs/images/dashboard.png" alt="대시보드. 왼쪽에서 약속을 고르면 오른쪽에 근거 문장이 나온다" width="900">
+
+<img src="docs/images/chat.png" alt="팀 채팅 화면" width="900">
+
+</div>
+
+화면의 이름과 내용은 시연용으로 만든 데이터다.
 
 ## 구조
 
@@ -127,7 +134,7 @@ Gemini 무료 티어는 하루 20건이 전부다. 요약도 비서도 같은 �
 여기서 검증 방식을 바꿨다. 통과하는 테스트를 늘리는 대신, 구현을 일부러 되돌려
 그 테스트가 실제로 실패하는지 확인한다.
 
-> [TROUBLESHOOTING.md](TROUBLESHOOTING.md)에 38건이 쌓여 있다.
+> [TROUBLESHOOTING.md](TROUBLESHOOTING.md)에 42건이 쌓여 있다.
 > 틀린 가설과 실패한 시도를 지우지 않고 남겼다.
 
 ## 문서
@@ -135,7 +142,7 @@ Gemini 무료 티어는 하루 20건이 전부다. 요약도 비서도 같은 �
 | 문서 | 내용 |
 |---|---|
 | [구조도](docs/ARCHITECTURE.md) | 전체 구조, 배포, ERD, 요약과 약속 찾기 흐름도 |
-| [트러블슈팅 기록](TROUBLESHOOTING.md) | 막힌 문제 40건. 증상·원인·시도했지만 안 된 것·해결·검증 |
+| [트러블슈팅 기록](TROUBLESHOOTING.md) | 막힌 문제 42건. 증상·원인·시도했지만 안 된 것·해결·검증 |
 | [아키텍처 결정 기록](docs/adr/) | 왜 그렇게 정했는지 7건. 버린 대안과 이유 포함 |
 | [기능별 설계 문서](docs/specs/) | 기능마다 배경·설계·범위 밖·알려진 한계 (10건) |
 | [구현 계획](docs/plans/) | 설계를 작업 단위로 쪼갠 것 (11건) |
@@ -187,7 +194,7 @@ npm run dev
 ### 테스트
 
 ```bash
-pytest                            # 백엔드 357개 (28개 파일)
+pytest                            # 백엔드 403개 (30개 파일)
 cd onque-frontend && npm test     # 프론트엔드 (vitest)
 ```
 
@@ -216,7 +223,7 @@ cd onque-frontend && npm test     # 프론트엔드 (vitest)
 
 | 항목 | 상태 |
 |---|---|
-| 백엔드 기능 | 완료. 테스트 357개 통과 |
+| 백엔드 기능 | 완료. 테스트 403개 통과 |
 | 화면 디자인 개편 | 12개 화면 중 5개 전환 — `feat/ui-direction` 브랜치 |
 | 배포본 | 개편 전 디자인. 브랜치를 아직 `main`에 병합하지 않음 |
 | 남은 확인 | 파일 업로드가 API 한도를 소모하는지 여부 |
