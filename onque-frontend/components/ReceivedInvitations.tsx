@@ -52,19 +52,19 @@ export function ReceivedInvitations({ onChanged }: Props) {
   if (invitations.length === 0 && !error) return null;
 
   return (
-    <section className="mb-6 rounded-xl border border-border bg-surface p-5 shadow-sm">
-      <h2 className="text-sm font-bold text-foreground">받은 초대</h2>
+    <section className="mb-6 rounded-md border border-rule bg-card p-5">
+      <h2 className="text-sm font-bold text-ink">받은 초대</h2>
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-500">
+        <p role="alert" className="mt-3 text-sm text-late">
           {error}
         </p>
       )}
-      <ul className="mt-3 divide-y divide-border">
+      <ul className="mt-3 divide-y divide-rule">
         {invitations.map((inv) => (
           <li key={inv.id} className="flex items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">{inv.group_name}</p>
-              <p className="truncate text-xs text-foreground/50">
+              <p className="truncate text-sm font-semibold text-ink">{inv.group_name}</p>
+              <p className="truncate text-xs text-ink-2">
                 {inv.invited_by_name}님이 초대했습니다.
               </p>
             </div>
@@ -73,7 +73,7 @@ export function ReceivedInvitations({ onChanged }: Props) {
                 type="button"
                 disabled={busyId === inv.id}
                 onClick={() => respond(inv.id, true)}
-                className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md bg-blue px-3 py-1.5 text-xs font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
               >
                 수락
               </button>
@@ -81,7 +81,7 @@ export function ReceivedInvitations({ onChanged }: Props) {
                 type="button"
                 disabled={busyId === inv.id}
                 onClick={() => respond(inv.id, false)}
-                className="shrink-0 text-[11px] text-foreground/30 transition-colors hover:text-red-400 disabled:opacity-50"
+                className="shrink-0 text-[11px] text-ink-3 transition-colors hover:text-late disabled:opacity-50"
               >
                 거절
               </button>

@@ -53,7 +53,7 @@ export function Sidebar() {
               href={item.href}
               className={`group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors ${
                 isActive
-                  ? 'bg-paper/40 text-card-2'
+                  ? 'bg-navy-2 text-card-2 shadow-[inset_3px_0_0_var(--blue-wash)]'
                   : 'text-paper hover:bg-paper/5 hover:text-card-2'
               }`}
             >

@@ -84,7 +84,7 @@ export function MobileNav() {
             href={item.href}
             className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               isNavItemActive(item.href, pathname)
-                ? 'bg-paper/40 text-card-2'
+                ? 'bg-navy-2 text-card-2 shadow-[inset_3px_0_0_var(--blue-wash)]'
                 : 'text-paper/70 hover:bg-paper/5 hover:text-card-2'
             }`}
           >

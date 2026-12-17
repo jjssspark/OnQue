@@ -98,12 +98,12 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+    <section className="rounded-md border border-rule bg-card p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-bold text-foreground">확인 필요</h2>
+        <h2 className="text-sm font-bold text-ink">확인 필요</h2>
         <span
           className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${
-            totalProposed > 0 ? 'bg-brand/10 text-brand' : 'text-foreground/30'
+            totalProposed > 0 ? 'bg-blue-wash text-blue-deep' : 'text-ink-3'
           }`}
         >
           {totalProposed}건
@@ -111,28 +111,28 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
       </div>
 
       {hasMoreProposed && (
-        <p className="mt-1 text-[11px] leading-relaxed text-foreground/40">
+        <p className="mt-1 text-[11px] leading-relaxed text-ink-3">
           최근 {proposed.length}건만 표시 중입니다. 전체 {totalProposed}건 중 나머지는 아직 이
           목록에 없습니다.
         </p>
       )}
 
       {error && (
-        <p role="alert" className="mt-3 text-xs leading-relaxed text-red-500">
+        <p role="alert" className="mt-3 text-xs leading-relaxed text-late">
           {error}
         </p>
       )}
 
       {tracked.length > 0 && (
-        <div className="mt-4 rounded-xl border border-accent/30 bg-accent/[0.08] px-3 py-3">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-accent">기한 주의</p>
+        <div className="mt-4 rounded-md border border-soon/30 bg-soon-wash px-3 py-3">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-soon">기한 주의</p>
           <ul className="mt-2 space-y-1.5">
             {tracked.map((c) => (
               <li key={c.id} className="flex items-start justify-between gap-3 text-xs">
-                <span className="min-w-0 truncate text-foreground/75">
+                <span className="min-w-0 truncate text-ink">
                   {c.client_name ?? '클라이언트 미지정'} · {c.content}
                 </span>
-                <span className="shrink-0 font-mono text-[11px] font-semibold text-accent">
+                <span className="shrink-0 font-mono text-[11px] font-semibold text-soon">
                   {c.is_overdue ? '기한 초과' : `${c.due_date}까지`}
                 </span>
               </li>
@@ -147,13 +147,13 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
         // 조회 실패 중엔 이 메시지를 띄우지 않는다 — "없음"과 "실패해서 못 봄"은
         // 승인 게이트에서 전혀 다른 의미라 혼동하면 확인 누락으로 이어진다.
         !error && (
-          <p className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-xs text-foreground/40">
+          <p className="mt-6 rounded-md border border-dashed border-rule p-6 text-center text-xs text-ink-3">
             확인할 약속이 없습니다.
           </p>
         )
       ) : (
         <>
-          <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-[11px] text-foreground/40 hover:text-foreground/70">
+          <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-[11px] text-ink-3 hover:text-ink-2">
             <input
               type="checkbox"
               checked={allSelected}
@@ -167,10 +167,10 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
             {proposed.map((c) => (
               <li
                 key={c.id}
-                className={`rounded-xl border p-3.5 transition-colors ${
+                className={`rounded-md border p-3.5 transition-colors ${
                   selected.has(c.id)
-                    ? 'border-brand/50 bg-brand/[0.06]'
-                    : 'border-border bg-background hover:border-brand/30'
+                    ? 'border-blue bg-blue-wash'
+                    : 'border-rule bg-card-2 hover:border-blue'
                 }`}
               >
                 <label className="flex cursor-pointer items-start gap-3">
@@ -181,17 +181,17 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
                     className="mt-1 h-4 w-4 shrink-0"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold leading-snug text-foreground">
+                    <span className="block text-sm font-semibold leading-snug text-ink">
                       {c.content}
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] text-foreground/40">
+                    <span className="mt-1 flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] text-ink-3">
                       <span>{c.client_name ?? '클라이언트 미지정'}</span>
                       <span>·</span>
                       <span>{c.due_date ? `${c.due_date}까지` : '기한 없음'}</span>
                       <span>·</span>
                       <span>{SOURCE_LABEL[c.source_type]}</span>
                     </span>
-                    <span className="mt-2 block border-l-2 border-border pl-2.5 text-xs italic leading-relaxed text-foreground/55">
+                    <span className="mt-2 block border-l-2 border-rule pl-2.5 text-xs italic leading-relaxed text-ink-2">
                       &ldquo;{c.evidence}&rdquo;
                     </span>
                   </span>
@@ -204,7 +204,7 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
                   <div className="mt-2 pl-7">
                     <Link
                       href={`/chat?room=${c.room_id}`}
-                      className="rounded text-[11px] text-fg-dim underline-offset-2 transition-colors hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      className="rounded text-[11px] text-ink-3 underline-offset-2 transition-colors hover:text-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue"
                     >
                       대화 보기
                     </Link>
@@ -219,7 +219,7 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
               type="button"
               onClick={() => apply('confirmed')}
               disabled={selected.size === 0 || isApplying}
-              className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-30"
+              className="rounded-md bg-blue px-4 py-2 text-xs font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-30"
             >
               확정{selected.size > 0 && ` (${selected.size})`}
             </button>
@@ -227,7 +227,7 @@ export default function CommitmentPanel({ groupId, onChanged }: Props) {
               type="button"
               onClick={() => apply('dismissed')}
               disabled={selected.size === 0 || isApplying}
-              className="rounded-lg border border-border px-4 py-2 text-xs font-semibold text-foreground/70 transition hover:border-red-500/40 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
+              className="rounded-md border border-rule px-4 py-2 text-xs font-semibold text-ink-2 transition hover:border-late hover:text-late disabled:cursor-not-allowed disabled:opacity-30"
             >
               무시
             </button>

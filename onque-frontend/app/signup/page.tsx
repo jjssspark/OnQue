@@ -71,7 +71,7 @@ export default function SignupPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-blue py-2.5 text-sm font-semibold text-card-2 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-lg bg-blue py-2.5 text-sm font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? '가입 중...' : '가입하기'}
         </button>
