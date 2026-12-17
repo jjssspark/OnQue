@@ -114,7 +114,7 @@ export function ChatWindow({
     setInput('');
 
     try {
-      const result = await sendChatMessage(room.id, senderName, content);
+      const result = await sendChatMessage(room.id, content);
       setMessages((prev) => [
         ...prev,
         result.message,

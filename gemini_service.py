@@ -431,7 +431,7 @@ def _as_content_part(content: bytes, filename: str | None, temp_path: str):
         return client.files.upload(file=temp_path)
 
 
-async def summarize_upload(
+def summarize_upload(
     file: UploadFile, prompt: str, *, claim: Callable[[], bool]
 ) -> tuple[dict | None, str]:
     """업로드 파일을 요약해 (구조화 요약, 평문 요약)을 반환한다.
@@ -455,10 +455,17 @@ async def summarize_upload(
         with _timed("document.summarize.file_save"):
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                 temp_path = tmp.name
-                content = await file.read()
+                content = file.file.read()
                 tmp.write(content)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"파일 저장 중 오류: {e}")
+        logger.exception("업로드 파일 임시 저장 실패")
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "code": "DOCUMENT_UPLOAD_FAILED",
+                "message": "파일을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.",
+            },
+        ) from e
 
     try:
         file_part = _as_content_part(content, file.filename, temp_path)
@@ -516,11 +523,18 @@ async def summarize_upload(
     except (HTTPException, QuotaExceeded):
         raise
     except Exception as e:
-        # 429는 500으로 뭉개지 않는다. 이 경로의 detail은 예외 문자열을 그대로
-        # 담는데, 429 본문에는 프로젝트 할당량 정보와 내부 URL이 들어 있어
-        # 응답에 실리면 안 된다(api-contract.md).
+        # 429는 500으로 뭉개지 않는다. 한도 소진은 다시 시도해도 소용없어서
+        # 화면이 다르게 안내해야 한다.
         _reraise_if_quota(e, "document.summarize.quota_exceeded")
-        raise HTTPException(status_code=500, detail=f"Gemini 요약 중 오류: {e}")
+        # 예외 문자열에는 내부 경로나 URL이 섞일 수 있어 서버 로그에만 남긴다.
+        logger.exception("파일 요약 실패")
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "code": "DOCUMENT_SUMMARY_FAILED",
+                "message": "파일을 요약하지 못했습니다. 잠시 후 다시 시도해주세요.",
+            },
+        ) from e
 
     finally:
         try:
@@ -702,6 +716,7 @@ _CHAT_TURN_PROMPT = """
    - 명확한 업무 지시, 약속, 마감일 언급만 추출한다. 잡담·인사·질문만 있으면 무시한다.
    - 이미 존재할 법한 할 일/일정을 완료·취소했다는 언급이면 해당 hint 배열에
      핵심 키워드만 짧게 넣는다.
+   - 너는 할 일/일정을 삭제할 수 없다. reply에 삭제했다거나 삭제하겠다고 쓰지 않는다.
    - 날짜는 반드시 위에 주어진 오늘 날짜를 기준으로 YYYY-MM-DD 절대 날짜로 변환한다.
    - 추출할 내용이 없으면 모든 배열을 빈 배열로 둔다.
 

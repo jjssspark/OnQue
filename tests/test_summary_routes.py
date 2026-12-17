@@ -1,4 +1,3 @@
-import asyncio
 import io
 import json
 import logging
@@ -35,7 +34,7 @@ def _setup_group(client):
 
 
 def _stub_gemini(monkeypatch, structured):
-    async def fake_summarize(file, prompt, **kwargs):
+    def fake_summarize(file, prompt, **kwargs):
         text = gemini_service.render_summary_text(structured) if structured else "평문 요약"
         return structured, text
 
@@ -204,7 +203,7 @@ def test_summarize_stops_on_quota_instead_of_retrying(monkeypatch):
     upload = UploadFile(file=io.BytesIO("회의록 내용".encode()), filename="meeting.txt")
 
     with pytest.raises(gemini_service.QuotaExceeded):
-        asyncio.run(gemini_service.summarize_upload(upload, "요약해라", claim=lambda: True))
+        gemini_service.summarize_upload(upload, "요약해라", claim=lambda: True)
 
     assert len(calls) == 1
 
@@ -227,7 +226,7 @@ def test_summarize_still_falls_back_on_other_errors(monkeypatch):
     )
 
     upload = UploadFile(file=io.BytesIO("회의록 내용".encode()), filename="meeting.txt")
-    structured, text = asyncio.run(gemini_service.summarize_upload(upload, "요약해라", claim=lambda: True))
+    structured, text = gemini_service.summarize_upload(upload, "요약해라", claim=lambda: True)
 
     assert structured is None
     assert text == "평문 요약"
@@ -252,10 +251,8 @@ def test_폴백이_돌면_예산도_두_건_선점한다(monkeypatch):
 
     claimed = []
     upload = UploadFile(file=io.BytesIO("회의록 내용".encode()), filename="meeting.txt")
-    asyncio.run(
-        gemini_service.summarize_upload(
-            upload, "요약해라", claim=lambda: claimed.append(1) or True
-        )
+    gemini_service.summarize_upload(
+        upload, "요약해라", claim=lambda: claimed.append(1) or True
     )
 
     assert len(calls) == 2
@@ -282,9 +279,7 @@ def test_폴백_직전에_예산이_없으면_업로드도_2차_호출도_없다
     upload = UploadFile(file=io.BytesIO("회의록 내용".encode()), filename="meeting.txt")
 
     with pytest.raises(gemini_service.QuotaExceeded):
-        asyncio.run(
-            gemini_service.summarize_upload(upload, "요약해라", claim=lambda: budget.pop(0))
-        )
+        gemini_service.summarize_upload(upload, "요약해라", claim=lambda: budget.pop(0))
 
     assert len(calls) == 1
 
@@ -294,7 +289,7 @@ def test_summarize_endpoint_returns_429_with_its_own_code(client, monkeypatch):
     그 재시도도 전부 실패한다."""
     token, group_id = _setup_group(client)
 
-    async def boom(file, prompt, **kwargs):
+    def boom(file, prompt, **kwargs):
         raise gemini_service.QuotaExceeded()
 
     monkeypatch.setattr(gemini_service, "summarize_upload", boom)
@@ -317,7 +312,7 @@ def test_분류만_소진되면_기타로_강등하고_요약은_남는다(clien
     태운 2건과 다 만든 요약을 통째로 잃는다."""
     token, group_id = _setup_group(client)
 
-    async def plain_only(file, prompt, **kwargs):
+    def plain_only(file, prompt, **kwargs):
         return None, "평문 요약"
 
     def boom(text, **kwargs):
@@ -425,10 +420,8 @@ def test_통화_요약_프롬프트에_오늘_날짜가_들어간다(monkeypatch
     seen = _capture_upload_prompt(monkeypatch)
     upload = UploadFile(filename="통화.wav", file=io.BytesIO(b"fake audio"))
 
-    asyncio.run(
-        gemini_service.summarize_upload(
-            upload, gemini_service.CALL_SUMMARY_PROMPT, claim=lambda: True
-        )
+    gemini_service.summarize_upload(
+        upload, gemini_service.CALL_SUMMARY_PROMPT, claim=lambda: True
     )
 
     assert gemini_service.korean_date_context() in seen["contents"][-1]
@@ -439,10 +432,8 @@ def test_문서_요약_프롬프트에_오늘_날짜가_들어간다(monkeypatch
     seen = _capture_upload_prompt(monkeypatch)
     upload = UploadFile(filename="회의록.txt", file=io.BytesIO(b"fake text"))
 
-    asyncio.run(
-        gemini_service.summarize_upload(
-            upload, gemini_service.DOCUMENT_SUMMARY_PROMPT, claim=lambda: True
-        )
+    gemini_service.summarize_upload(
+        upload, gemini_service.DOCUMENT_SUMMARY_PROMPT, claim=lambda: True
     )
 
     assert gemini_service.korean_date_context() in seen["contents"][-1]
@@ -453,10 +444,8 @@ def test_날짜를_붙여도_원래_지시가_남는다(monkeypatch):
     seen = _capture_upload_prompt(monkeypatch)
     upload = UploadFile(filename="통화.wav", file=io.BytesIO(b"fake audio"))
 
-    asyncio.run(
-        gemini_service.summarize_upload(
-            upload, gemini_service.CALL_SUMMARY_PROMPT, claim=lambda: True
-        )
+    gemini_service.summarize_upload(
+        upload, gemini_service.CALL_SUMMARY_PROMPT, claim=lambda: True
     )
 
     assert gemini_service.CALL_SUMMARY_PROMPT in seen["contents"][-1]
