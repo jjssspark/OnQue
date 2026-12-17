@@ -201,7 +201,7 @@ cd onque-frontend && npm test     # 프론트엔드 (vitest)
 ├── commitment_service.py   약속 추출·관리
 ├── permissions.py          그룹·채팅방 2단 권한 검사
 ├── routers/                auth · groups · commitments · assistant · announcements
-├── scripts/                마이그레이션 7개, 데모 시드
+├── scripts/                마이그레이션 8개, 데모 시드, 성능 측정 2개
 ├── tests/                  pytest 28개 파일
 ├── onque-frontend/         Next.js 앱
 └── docs/
