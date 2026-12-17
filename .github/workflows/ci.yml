@@ -41,5 +41,6 @@ jobs:
           cache-dependency-path: onque-frontend/package-lock.json
       - run: npm ci
       - run: npm test
-      # 타입 검사도 여기서 함께 돈다. eslint는 기존 에러 5건을 정리한 뒤 넣는다.
+      - run: npm run lint
+      # 타입 검사도 여기서 함께 돈다.
       - run: npm run build

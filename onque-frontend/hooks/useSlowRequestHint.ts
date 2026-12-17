@@ -10,12 +10,12 @@ export function useSlowRequestHint(active: boolean, delayMs = DEFAULT_DELAY_MS):
   const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
-    if (!active) {
-      setIsSlow(false);
-      return;
-    }
+    if (!active) return;
     const timer = setTimeout(() => setIsSlow(true), delayMs);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      setIsSlow(false);
+    };
   }, [active, delayMs]);
 
   return isSlow;
