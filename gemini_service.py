@@ -117,6 +117,9 @@ DOCUMENT_SUMMARY_PROMPT = """
   약속이 없으면 빈 배열.
 
 규칙:
+- "내일", "다음 주 금요일", "이번 달 말" 같은 표현은 문서에 적힌 회의일이나
+  작성일을 기준으로 계산한다. 지난 문서를 나중에 올리는 경우가 있어서, 위의
+  오늘 날짜는 문서에 날짜가 없을 때만 기준으로 쓴다.
 - 문서와 직접 관련 없는 추측은 하지 말 것.
 - 이모지, 서론, 인사말, 마크다운 기호를 쓰지 말 것.
 - 모든 문자열은 한국어로 작성할 것.
@@ -131,7 +134,12 @@ _COMMITMENT_ITEM_SCHEMA = {
         "content": {"type": "STRING", "description": "약속한 산출물이나 행동."},
         "client_name": {
             "type": "STRING",
-            "description": "약속을 받은 상대 회사/담당자명. 특정 못하면 빈 문자열.",
+            # 등록된 고객사와 이름이 똑같을 때만 연결된다(resolve_client_id).
+            # "푸른마트 윤가영 과장"처럼 사람이 붙으면 연결이 끊긴다.
+            "description": (
+                "약속을 받은 상대 회사 이름만. 담당자 이름과 직함은 붙이지 않는다. "
+                "회사를 알 수 없으면 담당자 이름, 그것도 모르면 빈 문자열."
+            ),
         },
         "due_date": {
             "type": "STRING",
@@ -489,6 +497,12 @@ def summarize_upload(
             # 호출을 더 태우기만 하므로 여기서 끊는다. 나머지 실패는 종전대로
             # 삼키고 폴백으로 넘어간다.
             _reraise_if_quota(exc, "document.summarize.quota_exceeded")
+            # 이유를 안 남기면 503(혼잡)인지 깨진 응답인지 운영에서 알 수 없다.
+            logger.warning(
+                "1차 요약 실패, 재시도로 넘어감: %s code=%s",
+                type(exc).__name__, getattr(exc, "code", None),
+                extra={"event": "document.summarize.structured_failed"},
+            )
 
         # 여기 도달했다는 건 1차가 실패했거나 빈 요약이었다는 뜻이다. 모델 호출이
         # 두 번 나가므로 이 로그가 자주 보이면 지연의 절반이 재시도다.
