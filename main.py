@@ -47,7 +47,16 @@ logger = logging.getLogger(__name__)
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI()
+
+def openapi_url_from_env() -> str | None:
+    """API 문서(/docs, /redoc, /openapi.json)는 API_DOCS_ENABLED=true일 때만 연다.
+
+    기본을 닫힘으로 둬야 운영에서 설정을 빠뜨려도 API 구조 전체가 공개되지 않는다.
+    """
+    return "/openapi.json" if os.environ.get("API_DOCS_ENABLED", "").lower() == "true" else None
+
+
+app = FastAPI(openapi_url=openapi_url_from_env())
 
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError

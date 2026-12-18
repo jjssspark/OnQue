@@ -187,3 +187,20 @@ def test_모르는_주소는_API를_부를_수_없다(client):
     res = _preflight(client, "https://evil.example")
 
     assert "access-control-allow-origin" not in res.headers
+
+
+def test_api_docs_are_hidden_unless_enabled(client):
+    """운영에서 API 구조 전체를 남에게 보여주지 않는다. 로컬에서만 켠다."""
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404
+
+
+def test_api_docs_can_be_enabled_for_local_development(monkeypatch):
+    import main
+
+    monkeypatch.setenv("API_DOCS_ENABLED", "true")
+    assert main.openapi_url_from_env() == "/openapi.json"
+    monkeypatch.setenv("API_DOCS_ENABLED", "false")
+    assert main.openapi_url_from_env() is None
+    monkeypatch.delenv("API_DOCS_ENABLED")
+    assert main.openapi_url_from_env() is None

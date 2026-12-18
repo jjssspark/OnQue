@@ -5,7 +5,7 @@
 **통화와 문서, 팀 채팅에서 할 일과 마감을 자동으로 뽑아 정리하는 업무 도구**
 
 [![Live](https://img.shields.io/badge/Live-onque--frontend.vercel.app-1B4FA8?style=flat-square)](https://onque-frontend.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-407%20passing-1F4D3D?style=flat-square)](#테스트)
+[![Tests](https://img.shields.io/badge/tests-409%20passing-1F4D3D?style=flat-square)](#테스트)
 [![Troubleshooting](https://img.shields.io/badge/트러블슈팅-43건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
 [![ADR](https://img.shields.io/badge/ADR-7건-12376F?style=flat-square)](docs/adr/)
 
@@ -38,7 +38,7 @@
 
 | 커밋 | 백엔드 테스트 | 테스트 / 소스 | 트러블슈팅 | ADR |
 |:---:|:---:|:---:|:---:|:---:|
-| 258+ | 407개 통과 | 7,259줄 / 6,207줄 | 43건 | 7건 |
+| 258+ | 409개 통과 | 7,259줄 / 6,207줄 | 43건 | 7건 |
 
 </div>
 
@@ -159,7 +159,7 @@ source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 cp .env.example .env              # 값을 채운 뒤
-uvicorn main:app --reload
+uvicorn main:app --reload        # API 문서: localhost:8000/docs (API_DOCS_ENABLED=true일 때만)
 ```
 
 필요한 환경변수는 `.env.example`에 있다.
@@ -194,7 +194,7 @@ npm run dev
 ### 테스트
 
 ```bash
-pytest                            # 백엔드 407개 (30개 파일)
+pytest                            # 백엔드 409개 (30개 파일)
 cd onque-frontend && npm test     # 프론트엔드 (vitest)
 ```
 
@@ -223,7 +223,7 @@ cd onque-frontend && npm test     # 프론트엔드 (vitest)
 
 | 항목 | 상태 |
 |---|---|
-| 백엔드 기능 | 완료. 테스트 407개 통과 |
+| 백엔드 기능 | 완료. 테스트 409개 통과 |
 | 화면 디자인 개편 | 12개 화면 중 5개 전환 — `feat/ui-direction` 브랜치 |
 | 배포본 | 개편 전 디자인. 브랜치를 아직 `main`에 병합하지 않음 |
 | 남은 확인 | 파일 업로드가 API 한도를 소모하는지 여부 |
