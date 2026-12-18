@@ -236,3 +236,59 @@ def test_plain_member_cannot_delete_someone_elses_room(client):
     res = client.delete(f"/chat/rooms/{room_id}", headers=b_headers)
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "CHAT_ROOM_DELETE_FORBIDDEN"
+
+
+def _count_message_queries(client, group_id, auth) -> tuple[int, list]:
+    """방 목록을 한 번 불러오는 동안 chat_messages를 읽은 SELECT 수를 센다."""
+    from sqlalchemy import event
+
+    import db as db_module
+
+    statements = []
+
+    def remember(conn, cursor, statement, *args):
+        if statement.lstrip().upper().startswith("SELECT") and "chat_messages" in statement:
+            statements.append(statement)
+
+    event.listen(db_module.engine, "before_cursor_execute", remember)
+    try:
+        rooms = client.get("/chat/rooms", params={"group_id": group_id}, headers=auth).json()
+    finally:
+        event.remove(db_module.engine, "before_cursor_execute", remember)
+    return len(statements), rooms
+
+
+def _room_with_message(client, group_id, auth, name):
+    room = client.post("/chat/rooms", json={"group_id": group_id, "name": name}, headers=auth).json()
+    client.post(
+        "/chat/messages",
+        params={"room_id": room["id"]},
+        json={"content": f"{name} 첫 메시지"},
+        headers=auth,
+    )
+    client.post(
+        "/chat/messages",
+        params={"room_id": room["id"]},
+        json={"content": f"{name} 마지막 메시지"},
+        headers=auth,
+    )
+    return room
+
+
+def test_room_list_reads_last_messages_in_one_query_regardless_of_room_count(client):
+    """방이 늘어도 마지막 메시지를 읽는 질의 수는 늘지 않는다 (방마다 질의하던 N+1 방지)."""
+    token, group_id = _setup(client)
+    auth = {"Authorization": f"Bearer {token}"}
+    _room_with_message(client, group_id, auth, "방1")
+
+    few, _ = _count_message_queries(client, group_id, auth)
+    for i in range(2, 7):
+        _room_with_message(client, group_id, auth, f"방{i}")
+    many, rooms = _count_message_queries(client, group_id, auth)
+
+    assert many == few == 1
+    previews = {r["name"]: (r["last_message"] or {}).get("content") for r in rooms}
+    assert previews == {
+        "일반": None,
+        **{f"방{i}": f"방{i} 마지막 메시지" for i in range(1, 7)},
+    }
