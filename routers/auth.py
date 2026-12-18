@@ -62,7 +62,7 @@ def signup(body: SignupBody, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id)
+    token = create_access_token(user.id, user.password_hash)
     return {
         "success": True,
         "data": {"user": _serialize_user(user), "token": token},
@@ -87,7 +87,7 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
         )
     login_guard.clear(db, body.email)
 
-    token = create_access_token(user.id)
+    token = create_access_token(user.id, user.password_hash)
     return {
         "success": True,
         "data": {"user": _serialize_user(user), "token": token},
@@ -137,7 +137,9 @@ def change_my_password(
         )
     current_user.password_hash = hash_password(body.new_password)
     db.commit()
-    return {"success": True, "data": {"changed": True}, "error": None}
+    # 이전 토큰은 모두 막히므로, 지금 쓰는 기기가 로그인을 유지하도록 새 토큰을 준다.
+    token = create_access_token(current_user.id, current_user.password_hash)
+    return {"success": True, "data": {"changed": True, "token": token}, "error": None}
 
 
 def _pending_invitation_for(db: Session, user: User, invitation_id: int) -> GroupInvitation:

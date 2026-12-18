@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthContext';
 import { ReceivedInvitations } from '@/components/ReceivedInvitations';
 import { PageShell } from '@/components/PageShell';
 import { changeMyPassword, updateMyName } from '@/lib/api';
+import { setToken } from '@/lib/auth-storage';
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('ko-KR');
@@ -51,7 +52,9 @@ export default function ProfilePage() {
     setPasswordError(null);
     setPasswordNotice(null);
     try {
-      await changeMyPassword(currentPassword, newPassword);
+      // 예전 토큰은 서버에서 막히므로, 새로 받은 토큰으로 바꿔야 로그인이 유지된다.
+      const { token } = await changeMyPassword(currentPassword, newPassword);
+      setToken(token);
       setCurrentPassword('');
       setNewPassword('');
       setPasswordNotice('비밀번호를 변경했습니다.');

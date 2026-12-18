@@ -466,7 +466,10 @@ export function updateMyName(name: string) {
   });
 }
 
-export function changeMyPassword(currentPassword: string, newPassword: string) {
+export function changeMyPassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ changed: boolean; token: string }> {
   return requestEnveloped('/api/v1/me/password', {
     method: 'POST',
     body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),

@@ -189,7 +189,7 @@ def sizes() -> dict:
 def run(teams: int) -> dict:
     assert engine.url.database == DB_NAME, "측정용 DB가 아니다"
     seed(teams)
-    headers = {"Authorization": f"Bearer {create_access_token(1)}"}
+    headers = {"Authorization": f"Bearer {create_access_token(1, 'x')}"}
     out = {"teams": teams, "indexes": [ix.name for ix in indexes()]}
     with TestClient(main.app) as client:
         for phase, on in (("before", False), ("after", True)):

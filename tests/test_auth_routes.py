@@ -180,6 +180,61 @@ def test_password_change_succeeds_and_old_password_stops_working(client):
     ).status_code == 200
 
 
+def _login_headers(client, email, password):
+    token = client.post("/api/v1/auth/login", json={"email": email, "password": password}).json()["data"]["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_password_change_revokes_tokens_issued_before_it(client):
+    """토큰을 훔친 사람이 있어도 비밀번호를 바꾸면 그 토큰은 더 못 쓴다.
+
+    다른 기기에서 받아 둔 토큰과 바꾸는 데 쓴 토큰 둘 다 막혀야 한다.
+    """
+    headers = _signup(client, "p8@t.dev", "G")
+    other_device = _login_headers(client, "p8@t.dev", "password123")
+    assert client.get("/api/v1/me", headers=other_device).status_code == 200
+
+    res = client.post(
+        "/api/v1/me/password",
+        json={"current_password": "password123", "new_password": "newpassword123"},
+        headers=headers,
+    )
+    assert res.status_code == 200
+
+    for old in (headers, other_device):
+        rejected = client.get("/api/v1/me", headers=old)
+        assert rejected.status_code == 401
+        assert rejected.json()["error"]["code"] == "AUTH_TOKEN_REVOKED"
+
+
+def test_password_change_returns_a_token_that_keeps_the_user_signed_in(client):
+    headers = _signup(client, "p9@t.dev", "H")
+    res = client.post(
+        "/api/v1/me/password",
+        json={"current_password": "password123", "new_password": "newpassword123"},
+        headers=headers,
+    )
+    new_headers = {"Authorization": f"Bearer {res.json()['data']['token']}"}
+    assert client.get("/api/v1/me", headers=new_headers).status_code == 200
+
+
+def test_token_without_password_fingerprint_is_rejected(client):
+    """이 검사를 넣기 전에 발급된 토큰에는 지문이 없다. 그대로 받아 주면 7일 동안 구멍이 남는다."""
+    import jwt
+
+    from auth import JWT_ALGORITHM, JWT_SECRET
+
+    _signup(client, "p10@t.dev", "I")
+    user_id = client.get(
+        "/api/v1/me", headers=_login_headers(client, "p10@t.dev", "password123")
+    ).json()["data"]["user"]["id"]
+    legacy = jwt.encode({"sub": str(user_id), "exp": 9999999999}, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+    res = client.get("/api/v1/me", headers={"Authorization": f"Bearer {legacy}"})
+    assert res.status_code == 401
+    assert res.json()["error"]["code"] == "AUTH_TOKEN_REVOKED"
+
+
 def test_global_user_list_endpoint_is_gone(client):
     """다른 조직 사용자의 이메일이 새어나가는 구멍이었고 쓰는 화면도 없었다."""
     headers = _signup(client, "p7@t.dev", "F")
