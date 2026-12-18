@@ -5,8 +5,8 @@
 **통화와 문서, 팀 채팅에서 할 일과 마감을 자동으로 뽑아 정리하는 업무 도구**
 
 [![Live](https://img.shields.io/badge/Live-onque--frontend.vercel.app-1B4FA8?style=flat-square)](https://onque-frontend.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-403%20passing-1F4D3D?style=flat-square)](#테스트)
-[![Troubleshooting](https://img.shields.io/badge/트러블슈팅-42건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
+[![Tests](https://img.shields.io/badge/tests-404%20passing-1F4D3D?style=flat-square)](#테스트)
+[![Troubleshooting](https://img.shields.io/badge/트러블슈팅-43건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
 [![ADR](https://img.shields.io/badge/ADR-7건-12376F?style=flat-square)](docs/adr/)
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
@@ -38,7 +38,7 @@
 
 | 커밋 | 백엔드 테스트 | 테스트 / 소스 | 트러블슈팅 | ADR |
 |:---:|:---:|:---:|:---:|:---:|
-| 258+ | 403개 통과 | 7,259줄 / 6,207줄 | 42건 | 7건 |
+| 258+ | 404개 통과 | 7,259줄 / 6,207줄 | 43건 | 7건 |
 
 </div>
 
@@ -134,7 +134,7 @@ Gemini 무료 티어는 하루 20건이 전부다. 요약도 비서도 같은 �
 여기서 검증 방식을 바꿨다. 통과하는 테스트를 늘리는 대신, 구현을 일부러 되돌려
 그 테스트가 실제로 실패하는지 확인한다.
 
-> [TROUBLESHOOTING.md](TROUBLESHOOTING.md)에 42건이 쌓여 있다.
+> [TROUBLESHOOTING.md](TROUBLESHOOTING.md)에 43건이 쌓여 있다.
 > 틀린 가설과 실패한 시도를 지우지 않고 남겼다.
 
 ## 문서
@@ -142,7 +142,7 @@ Gemini 무료 티어는 하루 20건이 전부다. 요약도 비서도 같은 �
 | 문서 | 내용 |
 |---|---|
 | [구조도](docs/ARCHITECTURE.md) | 전체 구조, 배포, ERD, 요약과 약속 찾기 흐름도 |
-| [트러블슈팅 기록](TROUBLESHOOTING.md) | 막힌 문제 42건. 증상·원인·시도했지만 안 된 것·해결·검증 |
+| [트러블슈팅 기록](TROUBLESHOOTING.md) | 막힌 문제 43건. 증상·원인·시도했지만 안 된 것·해결·검증 |
 | [아키텍처 결정 기록](docs/adr/) | 왜 그렇게 정했는지 7건. 버린 대안과 이유 포함 |
 | [기능별 설계 문서](docs/specs/) | 기능마다 배경·설계·범위 밖·알려진 한계 (10건) |
 | [구현 계획](docs/plans/) | 설계를 작업 단위로 쪼갠 것 (11건) |
@@ -194,7 +194,7 @@ npm run dev
 ### 테스트
 
 ```bash
-pytest                            # 백엔드 403개 (30개 파일)
+pytest                            # 백엔드 404개 (30개 파일)
 cd onque-frontend && npm test     # 프론트엔드 (vitest)
 ```
 
@@ -223,7 +223,7 @@ cd onque-frontend && npm test     # 프론트엔드 (vitest)
 
 | 항목 | 상태 |
 |---|---|
-| 백엔드 기능 | 완료. 테스트 403개 통과 |
+| 백엔드 기능 | 완료. 테스트 404개 통과 |
 | 화면 디자인 개편 | 12개 화면 중 5개 전환 — `feat/ui-direction` 브랜치 |
 | 배포본 | 개편 전 디자인. 브랜치를 아직 `main`에 병합하지 않음 |
 | 남은 확인 | 파일 업로드가 API 한도를 소모하는지 여부 |

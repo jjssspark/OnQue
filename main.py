@@ -812,16 +812,25 @@ def list_chat_rooms(
         ).all()
     )
 
-    result = []
-    for room in rooms:
-        last = db.scalars(
-            select(ChatMessage)
-            .where(ChatMessage.room_id == room.id)
-            .order_by(ChatMessage.created_at.desc())
-            .limit(1)
-        ).first()
-        result.append(_serialize_room(room, last, counts.get(room.id, 0)))
-    return result
+    # 방마다 따로 조회하면 방 수만큼 질의가 나간다. 그렇다고 방의 메시지를 전부 읽어
+    # 줄 세우면(윈도우 함수) 인덱스로 1건만 집던 것보다 느려진다(TS-043).
+    # 방마다 최신 1건의 id를 인덱스로 찾는 하위 질의를 한 질의 안에 넣는다.
+    # 정렬 기준은 ix_chat_messages_room_created와 똑같이 둔다. id를 두 번째 기준으로
+    # 더하면 인덱스만으로 1건을 못 골라 다시 정렬하느라 DB 시간이 5배가 됐다.
+    latest_id = (
+        select(ChatMessage.id)
+        .where(ChatMessage.room_id == ChatRoom.id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(1)
+        .correlate(ChatRoom)
+        .scalar_subquery()
+    )
+    latest_ids = select(latest_id).where(ChatRoom.id.in_([r.id for r in rooms]))
+    last_messages = {
+        m.room_id: m for m in db.scalars(select(ChatMessage).where(ChatMessage.id.in_(latest_ids)))
+    }
+
+    return [_serialize_room(room, last_messages.get(room.id), counts.get(room.id, 0)) for room in rooms]
 
 
 @app.post("/chat/rooms")
