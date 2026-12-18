@@ -9,7 +9,7 @@ def test_hash_password_and_verify_roundtrip():
 
 
 def test_create_and_decode_access_token_roundtrip():
-    token = create_access_token(user_id=42)
+    token = create_access_token(user_id=42, password_hash="hash")
     assert decode_access_token(token) == 42
 
 
