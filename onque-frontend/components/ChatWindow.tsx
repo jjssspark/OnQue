@@ -7,6 +7,7 @@ import { RoomMembers } from '@/components/RoomMembers';
 import { ChatIntroNotice } from '@/components/ChatIntroNotice';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { BudgetNotice } from '@/components/ui/BudgetNotice';
+import { useDialogFocus } from '@/lib/use-dialog-focus';
 import {
   budgetExhaustedText,
   chatSendRecovery,
@@ -58,6 +59,9 @@ export function ChatWindow({
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // 아래 effect들보다 먼저 불러야 입력칸으로 포커스가 옮겨지기 전, 방을 연 버튼을 기억한다.
+  const handleDialogKeyDown = useDialogFocus(dialogRef);
 
   // 예산은 AI 기능의 한도이지 채팅방의 한도가 아니다. 방을 통째로 잠그면
   // 비서를 내보내는 /exit 조차 칠 수 없어 사람끼리의 대화까지 하루를 잃는다.
@@ -151,6 +155,8 @@ export function ChatWindow({
 
   return (
     <div
+      ref={dialogRef}
+      onKeyDown={handleDialogKeyDown}
       className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6"
       role="dialog"
       aria-modal="true"
