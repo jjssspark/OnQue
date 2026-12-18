@@ -20,7 +20,7 @@ export function MobileNav() {
   const accountOpen = openedOn === pathname;
 
   return (
-    <div className="md:hidden sticky top-0 z-10 bg-navy text-paper">
+    <div data-sticky-header className="md:hidden sticky top-0 z-10 bg-navy text-paper">
       <div className="flex items-center justify-between gap-3 border-b border-paper/10 px-4 py-3">
         <h1 className="text-lg font-bold text-card-2">
           On<span className="text-blue-wash">Que</span>

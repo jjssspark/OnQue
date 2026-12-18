@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthContext';
 import { useWorkspace } from '@/components/WorkspaceContext';
 import CommitmentPanel from '@/components/CommitmentPanel';
@@ -47,6 +47,23 @@ function shiftDays(date: Date, days: number): Date {
   return next;
 }
 
+// 목록과 상세가 나란히 보이는 폭(lg). 이보다 좁으면 상세가 목록 아래에 있다.
+const SIDE_BY_SIDE_QUERY = '(min-width: 1024px)';
+
+const GAP_BELOW_STICKY_HEADER_PX = 16;
+
+function revealOnNarrowScreen(target: HTMLElement | null, block: ScrollLogicalPosition = 'start') {
+  if (!target || window.matchMedia(SIDE_BY_SIDE_QUERY).matches) return;
+  // 좁은 화면은 위에 메뉴 바가 붙어 있다. 그 높이만큼 띄우지 않으면 상세 첫 줄과
+  // 목록으로 버튼이 메뉴 밑에 가려져, 누르면 메뉴 링크가 눌린다. 메뉴를 펼치면 높이가 바뀌어 매번 잰다.
+  const header = document.querySelector<HTMLElement>('[data-sticky-header]');
+  const headerHeight = header ? header.getBoundingClientRect().height : 0;
+  target.style.scrollMarginTop = `${Math.ceil(headerHeight) + GAP_BELOW_STICKY_HEADER_PX}px`;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block });
+  target.focus({ preventScroll: true });
+}
+
 export default function DashboardPage() {
   const { refreshMe } = useAuth();
   const { currentGroupId } = useWorkspace();
@@ -90,6 +107,8 @@ function GroupDashboard({ groupId }: { groupId: number }) {
 
   const [filter, setFilter] = useState<FilterKey>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -252,12 +271,17 @@ function GroupDashboard({ groupId }: { groupId: number }) {
             <FilterBar counts={counts} value={filter} onChange={setFilter} />
           )}
           <Surface level="card" className="mt-3 overflow-hidden">
-            <PriorityStream
-              items={visibleItems}
-              isLoading={isPriorityStreamLoading}
-              selectedKey={selectedKey}
-              onSelect={(item) => setSelectedKey(item.key)}
-            />
+            <div ref={listRef}>
+              <PriorityStream
+                items={visibleItems}
+                isLoading={isPriorityStreamLoading}
+                selectedKey={selectedKey}
+                onSelect={(item) => {
+                  setSelectedKey(item.key);
+                  revealOnNarrowScreen(detailRef.current);
+                }}
+              />
+            </div>
           </Surface>
           {commitmentsTruncated && (
             <p className="mt-2 text-[11px] leading-relaxed text-ink-3">
@@ -267,15 +291,35 @@ function GroupDashboard({ groupId }: { groupId: number }) {
         </div>
 
         {/* 좁은 화면에서는 상세가 목록 아래로 내려간다. 두 단을 억지로 유지하면
-            둘 다 못 읽을 폭이 된다. */}
-        <Surface level="raised" className="self-start lg:sticky lg:top-6">
-          <DetailPanel
-            item={selectedItem}
-            schedules={upcomingSchedules}
-            documents={documents}
-            onCompleteTodo={(id) => toggleTodo(id, true)}
-          />
-        </Surface>
+            둘 다 못 읽을 폭이 된다. 대신 항목을 누르면 여기로 스크롤하고 포커스를 옮겨,
+            눌러도 아무 일이 없는 것처럼 보이지 않게 한다. */}
+        <section
+          ref={detailRef}
+          tabIndex={-1}
+          aria-label="선택한 항목 상세"
+          className="self-start focus:outline-none lg:sticky lg:top-6"
+        >
+          <Surface level="raised">
+            {selectedItem && (
+              <button
+                type="button"
+                onClick={() => {
+                  const selected = listRef.current?.querySelector<HTMLElement>('[aria-current="true"]');
+                  revealOnNarrowScreen(selected ?? null, 'center');
+                }}
+                className="mx-5 mt-4 text-xs font-semibold text-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue lg:hidden"
+              >
+                목록으로
+              </button>
+            )}
+            <DetailPanel
+              item={selectedItem}
+              schedules={upcomingSchedules}
+              documents={documents}
+              onCompleteTodo={(id) => toggleTodo(id, true)}
+            />
+          </Surface>
+        </section>
       </div>
 
       <div id="commitments" className="mt-8 scroll-mt-6">
