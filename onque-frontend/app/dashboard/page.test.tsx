@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { DocumentRecord } from '@/lib/api';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import type { DocumentRecord, Todo } from '@/lib/api';
 
 // 테스트가 그룹을 바꾸면 화면이 다시 그려지면서 이 값을 읽는다.
-const workspace = vi.hoisted(() => ({ currentGroupId: 1 as number | null }));
+const workspace = vi.hoisted(() => ({ currentGroupId: 1 as number | null, todos: [] as Todo[] }));
 const pendingDocuments = vi.hoisted(
   () => new Map<number, (docs: DocumentRecord[]) => void>(),
 );
@@ -23,7 +23,7 @@ vi.mock('@/components/AuthContext', () => ({
 vi.mock('@/components/WorkspaceContext', () => ({
   useWorkspace: () => ({
     currentGroupId: workspace.currentGroupId,
-    todos: [],
+    todos: workspace.todos,
     schedules: [],
     toggleTodo: vi.fn(),
     error: null,
@@ -60,6 +60,7 @@ function summaryOf(groupName: string): DocumentRecord {
 
 beforeEach(() => {
   workspace.currentGroupId = 1;
+  workspace.todos = [];
   pendingDocuments.clear();
 });
 
@@ -98,4 +99,66 @@ test('그룹을 바꾸면 새 그룹의 요약이 나온다', async () => {
 
   expect(screen.queryByText('A팀 회의 요약')).toBeNull();
   expect(screen.getByText('B팀 회의 요약')).toBeTruthy();
+});
+
+// 넓은 화면(lg, 1024px 이상)인지 테스트가 정한다. jsdom에는 matchMedia와 scrollIntoView가 없다.
+function setWideScreen(isWide: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: isWide && query.includes('1024px'),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
+
+function renderWithOneTodo() {
+  workspace.todos = [
+    { id: 7, content: '견적서 보내기', due_date: null, is_done: false, created_at: '2026-12-17T00:00:00Z' },
+  ];
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  render(<DashboardPage />);
+  return scrolled;
+}
+
+test('좁은 화면에서 항목을 누르면 아래에 있는 상세로 스크롤하고 포커스를 옮긴다', () => {
+  setWideScreen(false);
+  const header = document.createElement('div');
+  header.setAttribute('data-sticky-header', '');
+  header.getBoundingClientRect = () => ({ height: 60 }) as DOMRect;
+  document.body.appendChild(header);
+  onTestFinished(() => header.remove());
+  const scrolled = renderWithOneTodo();
+
+  fireEvent.click(screen.getByRole('button', { name: /견적서 보내기/ }));
+
+  const detail = screen.getByRole('region', { name: '선택한 항목 상세' });
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  // 위에 붙은 메뉴 바(60px) 밑에 가려지지 않게 그만큼 + 16px 띄운다.
+  expect(detail.style.scrollMarginTop).toBe('76px');
+  expect(scrolled.mock.contexts[0]).toBe(detail);
+  expect(document.activeElement).toBe(detail);
+});
+
+test('넓은 화면에서는 상세가 옆에 보이므로 스크롤도 포커스 이동도 하지 않는다', () => {
+  setWideScreen(true);
+  const scrolled = renderWithOneTodo();
+  const itemButton = screen.getByRole('button', { name: /견적서 보내기/ });
+
+  itemButton.focus();
+  fireEvent.click(itemButton);
+
+  expect(scrolled).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(itemButton);
+});
+
+test('좁은 화면의 목록으로 버튼은 방금 고른 항목으로 돌아간다', () => {
+  setWideScreen(false);
+  renderWithOneTodo();
+  const itemButton = screen.getByRole('button', { name: /견적서 보내기/ });
+  fireEvent.click(itemButton);
+
+  fireEvent.click(screen.getByRole('button', { name: '목록으로' }));
+
+  expect(document.activeElement).toBe(itemButton);
 });
