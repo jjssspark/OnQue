@@ -198,7 +198,7 @@ export function AssistantPanel() {
             placeholder="무엇이든 물어보세요"
             aria-label="비서에게 물어보기"
             aria-describedby={budgetExhausted ? budgetNoticeId : undefined}
-            className="min-w-0 flex-1 rounded-lg border border-rule bg-transparent px-3 py-2 text-xs text-ink outline-none placeholder:text-ink-3 focus:border-soon/50"
+            className="min-w-0 flex-1 rounded-lg border border-rule bg-transparent px-3 py-2 text-xs text-ink outline-none placeholder:text-ink-3 focus:border-soon"
           />
           <button
             type="submit"

@@ -130,8 +130,8 @@ target.style.scrollMarginTop = `${Math.ceil(headerHeight) + GAP_BELOW_STICKY_HEA
 - [ ] Safari, Firefox, 실제 휴대폰에서는 보지 않았다
 
 ### 추후 관리
-- 대시보드의 `#commitments`(확인 필요로 이동) 링크도 `scroll-mt-6`(24px)만 쓴다. 좁은 화면에서 같은 식으로 제목이
-  메뉴 밑에 가려질 수 있다. 확인 안 함.
+- 대시보드의 `#commitments` 영역도 `scroll-mt-6`(24px)만 쓴다. 2026-12-18에 찾아보니 이 영역으로 이동하는 링크가
+  지금은 어디에도 없어서 가려질 일이 없다. 나중에 링크를 다시 달면 같은 방식으로 메뉴 높이만큼 띄워야 한다.
 - 화면 배치 문제는 jsdom 테스트로 잡을 수 없다. 실제 브라우저로 보는 단계를 빼지 않는다.
 
 ### 배운 점
