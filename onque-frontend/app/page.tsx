@@ -53,8 +53,9 @@ export default function LandingPage() {
           </p>
 
           <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-navy-2 bg-navy-2 px-4 py-2 font-mono text-xs text-paper/80">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-wash" aria-hidden />
-            Gemini AI 상시 대기 중
+            {/* 무료 한도가 하루 20건이라 "상시"라고 쓰지 않는다. 깜빡이는 점도 늘 켜져 있는 것처럼 보여 뺐다. */}
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-wash" aria-hidden />
+            Gemini AI 연동 · 하루 사용량 안에서 동작
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
