@@ -4,7 +4,7 @@
 섞이면 정보 유출이고, 모델이 그걸 그대로 답에 옮긴다.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import assistant_service
 import commitment_service
@@ -52,8 +52,8 @@ def test_context_excludes_other_groups(db_session):
     _commitment(db_session, group_b.id, "B팀 약속")
     db_session.add(Todo(group_id=group_a.id, content="A팀 할 일"))
     db_session.add(Todo(group_id=group_b.id, content="B팀 할 일"))
-    db_session.add(Schedule(group_id=group_a.id, title="A팀 일정", scheduled_date=date.today()))
-    db_session.add(Schedule(group_id=group_b.id, title="B팀 일정", scheduled_date=date.today()))
+    db_session.add(Schedule(group_id=group_a.id, title="A팀 일정", scheduled_date=commitment_service.today_kst()))
+    db_session.add(Schedule(group_id=group_b.id, title="B팀 일정", scheduled_date=commitment_service.today_kst()))
     db_session.add(Client(group_id=group_a.id, name="A고객"))
     db_session.add(Client(group_id=group_b.id, name="B고객"))
     db_session.commit()
@@ -75,7 +75,7 @@ def test_context_includes_company_wide_schedules(db_session):
     비서가 화면과 다른 걸 보면 답이 어긋난다.
     """
     user_a, group_a = _seed_group(db_session, "A팀")
-    db_session.add(Schedule(group_id=None, title="전사 일정", scheduled_date=date.today()))
+    db_session.add(Schedule(group_id=None, title="전사 일정", scheduled_date=commitment_service.today_kst()))
     db_session.commit()
 
     ctx = assistant_service.build_context(db_session, group_a.id, user_a.id)
@@ -86,7 +86,7 @@ def test_context_includes_company_wide_schedules(db_session):
 def test_commitments_sorted_by_due_date_with_nulls_last(db_session):
     """상한에 걸려 잘릴 때 급한 것부터 남아야 한다."""
     user, group = _seed_group(db_session, "A팀")
-    today = date.today()
+    today = commitment_service.today_kst()
     _commitment(db_session, group.id, "기한 없음", due=None)
     _commitment(db_session, group.id, "나중", due=today + timedelta(days=10))
     _commitment(db_session, group.id, "급함", due=today + timedelta(days=1))
@@ -116,7 +116,7 @@ def test_done_todos_and_past_schedules_are_excluded(db_session):
     db_session.add(Todo(group_id=group.id, content="끝난 일", is_done=True))
     db_session.add(Todo(group_id=group.id, content="남은 일", is_done=False))
     db_session.add(Schedule(group_id=group.id, title="지난 일정",
-                            scheduled_date=date.today() - timedelta(days=1)))
+                            scheduled_date=commitment_service.today_kst() - timedelta(days=1)))
     db_session.commit()
 
     ctx = assistant_service.build_context(db_session, group.id, user.id)
@@ -128,7 +128,7 @@ def test_done_todos_and_past_schedules_are_excluded(db_session):
 def test_confirmed_commitment_carries_due_flags(db_session):
     """proposed는 기한이 지나도 is_overdue가 False다 — 프롬프트가 이걸 알아야 한다."""
     user, group = _seed_group(db_session, "A팀")
-    past = date.today() - timedelta(days=3)
+    past = commitment_service.today_kst() - timedelta(days=3)
     _commitment(db_session, group.id, "확정 지남", status="confirmed", due=past)
     _commitment(db_session, group.id, "미확인 지남", status="proposed", due=past)
     db_session.commit()

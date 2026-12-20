@@ -81,7 +81,7 @@ def test_normalize_summary_handles_non_list_commitments_as_string():
     assert normalize_summary(raw)["commitments"] == []
 
 
-def test_resolve_client_id_matches_existing(client, db_session):
+def test_resolve_client_id_matches_existing(client, db_session, two_groups):
     a = Client(group_id=1, name="A사")
     db_session.add(a)
     db_session.commit()
@@ -90,20 +90,20 @@ def test_resolve_client_id_matches_existing(client, db_session):
     assert commitment_service.resolve_client_id(db_session, 1, " A사 ") == a.id
 
 
-def test_resolve_client_id_returns_none_and_creates_nothing(client, db_session):
+def test_resolve_client_id_returns_none_and_creates_nothing(client, db_session, two_groups):
     """모델이 언급했다는 이유로 Client를 만들지 않는다 — 환각이 목록을 오염시킨다."""
     assert commitment_service.resolve_client_id(db_session, 1, "듣보사") is None
     assert db_session.query(Client).count() == 0
 
 
-def test_resolve_client_id_does_not_cross_groups(client, db_session):
+def test_resolve_client_id_does_not_cross_groups(client, db_session, two_groups):
     db_session.add(Client(group_id=2, name="A사"))
     db_session.commit()
 
     assert commitment_service.resolve_client_id(db_session, 1, "A사") is None
 
 
-def test_create_commitments_stores_proposed(client, db_session):
+def test_create_commitments_stores_proposed(client, db_session, two_groups):
     a = Client(group_id=1, name="A사")
     db_session.add(a)
     db_session.commit()
@@ -141,7 +141,7 @@ def test_create_commitments_stores_proposed(client, db_session):
     assert created[1].due_date is None
 
 
-def test_create_commitments_with_empty_list(client, db_session):
+def test_create_commitments_with_empty_list(client, db_session, two_groups):
     assert commitment_service.create_commitments(
         db_session, group_id=1, items=[], source_type="chat", source_id=None, room_id=1
     ) == []
@@ -200,7 +200,7 @@ def test_today_kst_reports_seoul_date_not_utc_date(monkeypatch):
     assert commitment_service.today_kst() == date(2026, 1, 2)
 
 
-def test_summary_survives_commitment_failure(client, db_session, monkeypatch):
+def test_summary_survives_commitment_failure(client, db_session, two_groups, monkeypatch):
     """약속 저장이 터져도 요약 문서는 남아야 한다."""
     import main
     from models import Document

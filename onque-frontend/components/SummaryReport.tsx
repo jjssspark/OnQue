@@ -25,7 +25,7 @@ function Section({
       className="[animation:summary-in_0.45s_ease-out_backwards]"
       style={{ animationDelay: `${index * 70}ms` }}
     >
-      <h3 className="font-mono text-[11px] uppercase tracking-widest text-foreground/35">
+      <h3 className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
         {title}
       </h3>
       <div className="mt-2.5">{children}</div>
@@ -51,7 +51,7 @@ export function SummaryReport({
 
   if (!structured) {
     return (
-      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/90">
+      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink">
         {plainText}
       </pre>
     );
@@ -82,12 +82,12 @@ export function SummaryReport({
           {structured.key_points.map((point, i) => (
             <li
               key={i}
-              className="group flex gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-foreground/[0.03]"
+              className="group flex gap-3 rounded-md px-3 py-2 transition-colors hover:bg-paper"
             >
-              <span className="mt-0.5 font-mono text-[11px] text-foreground/25 transition-colors group-hover:text-brand">
+              <span className="mt-0.5 font-mono text-[11px] text-ink-3 transition-colors group-hover:text-blue">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <span className="text-sm leading-relaxed text-foreground/85">{point}</span>
+              <span className="text-sm leading-relaxed text-ink">{point}</span>
             </li>
           ))}
         </ul>
@@ -102,7 +102,7 @@ export function SummaryReport({
           {structured.requests.map((req, i) => (
             <li
               key={i}
-              className="rounded-lg border-l-2 border-brand/40 bg-brand/[0.04] px-3 py-2 text-sm leading-relaxed text-foreground/85"
+              className="rounded-md border-l-2 border-blue bg-blue-wash px-3 py-2 text-sm leading-relaxed text-ink"
             >
               {req}
             </li>
@@ -122,26 +122,26 @@ export function SummaryReport({
             return (
               <li
                 key={i}
-                className="flex flex-col gap-2 rounded-xl border border-border bg-background/60 px-4 py-3 transition-colors hover:border-brand/40 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-md border border-rule bg-card-2 px-4 py-3 transition-colors hover:border-blue sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     {item.priority === 'high' && (
-                      <span className="rounded-full bg-brand/[0.12] px-2 py-0.5 text-[10px] font-bold text-brand">
+                      <span className="rounded-full bg-blue-wash px-2 py-0.5 text-[10px] font-bold text-blue-deep">
                         우선
                       </span>
                     )}
-                    <span className="text-sm font-medium text-foreground">{item.content}</span>
+                    <span className="text-sm font-medium text-ink">{item.content}</span>
                   </div>
                   {item.due_date && (
-                    <p className="mt-1 font-mono text-[11px] text-foreground/40">
+                    <p className="mt-1 font-mono text-[11px] text-ink-3">
                       마감 {item.due_date}
                     </p>
                   )}
                 </div>
 
                 {isRegistered ? (
-                  <span className="shrink-0 self-start rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 sm:self-auto">
+                  <span className="shrink-0 self-start rounded-md border border-blue/20 bg-blue-wash px-3 py-1.5 text-xs font-semibold text-blue-deep sm:self-auto">
                     할 일 등록됨
                   </span>
                 ) : (
@@ -149,7 +149,7 @@ export function SummaryReport({
                     type="button"
                     onClick={() => handleRegister(item.content, item.due_date)}
                     disabled={isPending}
-                    className="shrink-0 self-start rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground/70 transition-all hover:-translate-y-px hover:border-brand hover:text-brand disabled:opacity-50 sm:self-auto"
+                    className="shrink-0 self-start rounded-md border border-rule px-3 py-1.5 text-xs font-semibold text-ink-2 transition-all hover:-translate-y-px hover:border-blue hover:text-blue disabled:opacity-50 sm:self-auto"
                   >
                     {isPending ? '등록 중...' : '할 일로 추가'}
                   </button>
@@ -165,7 +165,7 @@ export function SummaryReport({
   if (structured.notes) {
     sections.push(
       <Section key="notes" title="메모" index={index++}>
-        <p className="border-l-2 border-border pl-3 text-sm leading-relaxed text-foreground/60">
+        <p className="border-l-2 border-rule pl-3 text-sm leading-relaxed text-ink-2">
           {structured.notes}
         </p>
       </Section>,
@@ -175,12 +175,12 @@ export function SummaryReport({
   return (
     <div className="space-y-7">
       {structured.headline && (
-        <p className="text-lg font-semibold leading-relaxed text-foreground [animation:summary-in_0.45s_ease-out_backwards] sm:text-xl">
+        <p className="text-lg font-semibold leading-relaxed text-ink [animation:summary-in_0.45s_ease-out_backwards] sm:text-xl">
           {structured.headline}
         </p>
       )}
 
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-late">{error}</p>}
 
       {sections}
     </div>

@@ -62,7 +62,7 @@ export default function AnnouncementsPage() {
         description="지금 선택된 그룹의 팀원이 함께 보는 공지입니다. 등록은 관리자만 할 수 있습니다."
         width="narrow"
       >
-        <p className="text-sm text-foreground/60">
+        <p className="text-sm text-ink-2">
           아직 소속된 그룹이 없습니다. 관리자가 그룹에 초대하면 이용할 수 있습니다.
         </p>
       </PageShell>
@@ -76,31 +76,31 @@ export default function AnnouncementsPage() {
       description="지금 선택된 그룹의 팀원이 함께 보는 공지입니다. 등록은 관리자만 할 수 있습니다."
       width="narrow"
     >
-      {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
+      {error && <p className="mt-4 text-sm text-late">{error}</p>}
 
       {isAdmin && (
         <form
           onSubmit={handleSubmit}
-          className="mt-6 space-y-3 rounded-xl border border-border bg-surface p-5 shadow-sm"
+          className="mt-6 space-y-3 rounded-md border border-rule bg-card p-5"
         >
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="공지 제목"
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            className="w-full rounded-md border border-rule bg-card-2 px-3 py-2 text-sm"
           />
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="공지 내용"
             rows={4}
-            className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            className="w-full resize-y rounded-md border border-rule bg-card-2 px-3 py-2 text-sm"
           />
           <button
             type="submit"
             disabled={busy || !title.trim() || !content.trim()}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-blue px-4 py-2 text-sm font-semibold text-card-2 transition hover:bg-blue-deep disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? '등록 중...' : '공지 등록'}
           </button>
@@ -111,20 +111,20 @@ export default function AnnouncementsPage() {
         {loading && <SkeletonList rows={3} rowClassName="h-24" label="공지 불러오는 중" />}
 
         {!loading && items.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-foreground/40">
+          <div className="rounded-md border border-dashed border-rule p-10 text-center text-sm text-ink-2">
             아직 등록된 공지가 없습니다.
           </div>
         )}
 
         {items.map((item) => (
-          <article key={item.id} className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+          <article key={item.id} className="rounded-md border border-rule bg-card p-5">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-sm font-bold text-foreground">{item.title}</h2>
-              <span className="shrink-0 font-mono text-[11px] text-foreground/40">
+              <h2 className="text-sm font-bold text-ink">{item.title}</h2>
+              <span className="shrink-0 font-mono text-[11px] text-ink-3">
                 {formatDateTime(item.created_at)}
               </span>
             </div>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">
               {item.content}
             </p>
           </article>

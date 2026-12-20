@@ -47,7 +47,16 @@ logger = logging.getLogger(__name__)
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI()
+
+def openapi_url_from_env() -> str | None:
+    """API 문서(/docs, /redoc, /openapi.json)는 API_DOCS_ENABLED=true일 때만 연다.
+
+    기본을 닫힘으로 둬야 운영에서 설정을 빠뜨려도 API 구조 전체가 공개되지 않는다.
+    """
+    return "/openapi.json" if os.environ.get("API_DOCS_ENABLED", "").lower() == "true" else None
+
+
+app = FastAPI(openapi_url=openapi_url_from_env())
 
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -478,6 +487,16 @@ def _serialize_todo(todo: Todo) -> dict:
     }
 
 
+def _require_todo_content(content: str) -> str:
+    cleaned = content.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "TODO_CONTENT_REQUIRED", "message": "할 일 내용이 비어 있습니다."},
+        )
+    return cleaned
+
+
 @app.get("/todos")
 def list_todos(
     group_id: int,
@@ -502,16 +521,10 @@ def create_todo(
     """요약 리포트에서 액션 아이템을 골라 등록할 때 쓰는 수동 생성 엔드포인트."""
     require_group_member(current_user, body.group_id, db)
 
-    content = body.content.strip()
-    if not content:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": "TODO_CONTENT_REQUIRED", "message": "할 일 내용이 비어 있습니다."},
-        )
-
     todo = Todo(
         group_id=body.group_id,
-        content=content,
+        content=_require_todo_content(body.content),
+        # 요약 화면이 AI가 뽑은 날짜를 그대로 보낸다. 날짜를 못 읽어도 등록은 막지 않는다.
         due_date=_parse_date(body.due_date or ""),
     )
     db.add(todo)
@@ -534,9 +547,17 @@ def update_todo(
     if body.is_done is not None:
         todo.is_done = body.is_done
     if body.content is not None:
-        todo.content = body.content
+        todo.content = _require_todo_content(body.content)
     if body.due_date is not None:
-        todo.due_date = _parse_date(body.due_date)
+        due_date = _parse_date(body.due_date)
+        # 빈 문자열은 마감일을 지우라는 뜻이다. 못 읽는 날짜까지 같이 처리하면
+        # 오타 하나로 원래 마감일이 사라진다.
+        if body.due_date and not due_date:
+            raise HTTPException(
+                status_code=400,
+                detail={"code": "TODO_DATE_INVALID", "message": "due_date 형식이 올바르지 않습니다. (YYYY-MM-DD)"},
+            )
+        todo.due_date = due_date
     db.commit()
     db.refresh(todo)
     return _serialize_todo(todo)
@@ -577,6 +598,26 @@ def _serialize_schedule(schedule: Schedule) -> dict:
     }
 
 
+def _require_schedule_title(title: str) -> str:
+    cleaned = title.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "SCHEDULE_TITLE_REQUIRED", "message": "일정 제목이 비어 있습니다."},
+        )
+    return cleaned
+
+
+def _require_schedule_date(value: str) -> date:
+    parsed = _parse_date(value)
+    if not parsed:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "SCHEDULE_DATE_INVALID", "message": "scheduled_date 형식이 올바르지 않습니다. (YYYY-MM-DD)"},
+        )
+    return parsed
+
+
 @app.post("/schedules")
 def create_schedule(
     body: ScheduleCreate,
@@ -584,13 +625,11 @@ def create_schedule(
     db: Session = Depends(get_db),
 ):
     require_group_member(current_user, body.group_id, db)
-    scheduled = _parse_date(body.scheduled_date)
-    if not scheduled:
-        raise HTTPException(
-            status_code=400,
-            detail={"code": "SCHEDULE_DATE_INVALID", "message": "scheduled_date 형식이 올바르지 않습니다. (YYYY-MM-DD)"},
-        )
-    schedule = Schedule(group_id=body.group_id, title=body.title, scheduled_date=scheduled)
+    schedule = Schedule(
+        group_id=body.group_id,
+        title=_require_schedule_title(body.title),
+        scheduled_date=_require_schedule_date(body.scheduled_date),
+    )
     db.add(schedule)
     db.commit()
     db.refresh(schedule)
@@ -632,11 +671,9 @@ def update_schedule(
         )
     require_group_member(current_user, schedule.group_id, db)
     if body.title is not None:
-        schedule.title = body.title
+        schedule.title = _require_schedule_title(body.title)
     if body.scheduled_date is not None:
-        parsed = _parse_date(body.scheduled_date)
-        if parsed:
-            schedule.scheduled_date = parsed
+        schedule.scheduled_date = _require_schedule_date(body.scheduled_date)
     db.commit()
     db.refresh(schedule)
     return _serialize_schedule(schedule)
@@ -784,16 +821,25 @@ def list_chat_rooms(
         ).all()
     )
 
-    result = []
-    for room in rooms:
-        last = db.scalars(
-            select(ChatMessage)
-            .where(ChatMessage.room_id == room.id)
-            .order_by(ChatMessage.created_at.desc())
-            .limit(1)
-        ).first()
-        result.append(_serialize_room(room, last, counts.get(room.id, 0)))
-    return result
+    # 방마다 따로 조회하면 방 수만큼 질의가 나간다. 그렇다고 방의 메시지를 전부 읽어
+    # 줄 세우면(윈도우 함수) 인덱스로 1건만 집던 것보다 느려진다(TS-043).
+    # 방마다 최신 1건의 id를 인덱스로 찾는 하위 질의를 한 질의 안에 넣는다.
+    # 정렬 기준은 ix_chat_messages_room_created와 똑같이 둔다. id를 두 번째 기준으로
+    # 더하면 인덱스만으로 1건을 못 골라 다시 정렬하느라 DB 시간이 5배가 됐다.
+    latest_id = (
+        select(ChatMessage.id)
+        .where(ChatMessage.room_id == ChatRoom.id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(1)
+        .correlate(ChatRoom)
+        .scalar_subquery()
+    )
+    latest_ids = select(latest_id).where(ChatRoom.id.in_([r.id for r in rooms]))
+    last_messages = {
+        m.room_id: m for m in db.scalars(select(ChatMessage).where(ChatMessage.id.in_(latest_ids)))
+    }
+
+    return [_serialize_room(room, last_messages.get(room.id), counts.get(room.id, 0)) for room in rooms]
 
 
 @app.post("/chat/rooms")
@@ -868,6 +914,9 @@ def _delete_room_cascade(db: Session, room: ChatRoom) -> None:
         select(ChatRoomMember).where(ChatRoomMember.room_id == room.id)
     ).all():
         db.delete(member)
+    # 표 사이에 relationship()이 없어 SQLAlchemy가 지우는 순서를 모른다. 방을 먼저 지우면
+    # Postgres가 외래키 위반으로 거절한다(TS-045). flush는 커밋이 아니라 한 트랜잭션 그대로다.
+    db.flush()
     db.delete(room)
 
 
