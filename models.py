@@ -11,6 +11,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -197,6 +198,11 @@ class ChatRoom(Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     # 기본은 사람끼리의 대화다. /help로 부를 때만 AI가 들어온다.
     ai_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 약속 자동 찾기. AI 비서와 따로 둔다. 비서를 내보내는 것과 대화를 약속 찾기에
+    # 쓰지 않는 것은 다른 일이다. server_default는 칸을 추가할 때 기존 방을 켜 두기 위해서다.
+    commitment_scan: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

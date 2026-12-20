@@ -5,7 +5,7 @@
 **통화와 문서, 팀 채팅에서 할 일과 마감을 자동으로 뽑아 정리하는 업무 도구**
 
 [![Live](https://img.shields.io/badge/Live-onque--frontend.vercel.app-1B4FA8?style=flat-square)](https://onque-frontend.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-409%20passing-1F4D3D?style=flat-square)](#테스트)
+[![Tests](https://img.shields.io/badge/tests-417%20passing-1F4D3D?style=flat-square)](#테스트)
 [![Troubleshooting](https://img.shields.io/badge/트러블슈팅-45건-8C3A1F?style=flat-square)](TROUBLESHOOTING.md)
 [![ADR](https://img.shields.io/badge/ADR-7건-12376F?style=flat-square)](docs/adr/)
 
@@ -38,7 +38,7 @@
 
 | 커밋 | 백엔드 테스트 | 테스트 / 소스 | 트러블슈팅 | ADR |
 |:---:|:---:|:---:|:---:|:---:|
-| 258+ | 409개 통과 | 7,259줄 / 6,207줄 | 45건 | 7건 |
+| 258+ | 417개 통과 | 7,259줄 / 6,207줄 | 45건 | 8건 |
 
 </div>
 
@@ -194,7 +194,7 @@ npm run dev
 ### 테스트
 
 ```bash
-pytest                            # 백엔드 409개 (30개 파일)
+pytest                            # 백엔드 417개 (31개 파일)
 TEST_DATABASE_URL=postgresql://localhost/onque_test pytest   # 같은 테스트를 PostgreSQL에서 (DB 이름은 _test로 끝나야 함)
 cd onque-frontend && npm test     # 프론트엔드 (vitest)
 ```
@@ -211,7 +211,7 @@ cd onque-frontend && npm test     # 프론트엔드 (vitest)
 ├── permissions.py          그룹·채팅방 2단 권한 검사
 ├── routers/                auth · groups · commitments · assistant · announcements
 ├── scripts/                마이그레이션 8개, 데모 시드, 성능 측정 2개
-├── tests/                  pytest 30개 파일
+├── tests/                  pytest 31개 파일
 ├── onque-frontend/         Next.js 앱
 └── docs/
     ├── adr/                결정 기록 7건
@@ -224,7 +224,7 @@ cd onque-frontend && npm test     # 프론트엔드 (vitest)
 
 | 항목 | 상태 |
 |---|---|
-| 백엔드 기능 | 완료. 테스트 409개 통과 |
+| 백엔드 기능 | 완료. 테스트 417개 통과 |
 | 화면 디자인 개편 | 12개 화면 중 5개 전환 — `feat/ui-direction` 브랜치 |
 | 배포본 | 개편 전 디자인. 브랜치를 아직 `main`에 병합하지 않음 |
 | 남은 확인 | 파일 업로드가 API 한도를 소모하는지 여부 |

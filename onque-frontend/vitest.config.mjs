@@ -13,6 +13,6 @@ export default defineConfig({
   test: {
     // 기본은 node. 화면을 그리는 테스트는 파일 첫 줄에서 jsdom을 켠다.
     environment: 'node',
-    include: ['lib/**/*.test.{ts,tsx}', 'app/**/*.test.tsx'],
+    include: ['lib/**/*.test.{ts,tsx}', 'app/**/*.test.tsx', 'components/**/*.test.tsx'],
   },
 });

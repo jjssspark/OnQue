@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -718,6 +718,11 @@ class ChatRoomMemberCreate(BaseModel):
     user_id: int
 
 
+class ChatRoomUpdate(BaseModel):
+    # StrictBool: "off" 같은 문자열을 True로 바꿔 받으면 끈다는 요청이 켜는 요청이 된다.
+    commitment_scan: StrictBool
+
+
 def _serialize_message(message: ChatMessage) -> dict:
     return {
         "id": message.id,
@@ -755,6 +760,7 @@ def _serialize_room(room: ChatRoom, last: ChatMessage | None, member_count: int)
         "group_id": room.group_id,
         "name": room.name,
         "ai_mode": room.ai_mode,
+        "commitment_scan": room.commitment_scan,
         "member_count": member_count,
         "created_at": room.created_at.isoformat(),
         "last_message": _serialize_message(last) if last else None,
@@ -864,6 +870,41 @@ def create_chat_room(
     db.commit()
     db.refresh(room)
     return _serialize_room(room, None, 1)
+
+
+@app.patch("/chat/rooms/{room_id}")
+def update_chat_room(
+    room_id: int,
+    body: ChatRoomUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """약속 자동 찾기를 켜고 끈다. 방에 있는 사람이면 누구나 바꿀 수 있다.
+
+    바꾸면 방에 안내를 남긴다. 한 사람이 조용히 켜면 나머지는 자기 말이 읽히는 줄 모른다.
+    """
+    room = _require_room_access(current_user, room_id, db)
+    bot_message = None
+    if commitment_service.turn_commitment_scan(db, room, enabled=body.commitment_scan):
+        action = "켰습니다. 이 방 대화에서 약속을 찾아" if body.commitment_scan else "껐습니다. 이 방 대화는"
+        tail = " 대시보드의 확인 필요에 올립니다." if body.commitment_scan else " 약속 찾기에 쓰지 않습니다."
+        # 상태 변경과 안내는 이 커밋 한 번에 같이 저장된다.
+        bot_message = _post_bot_message(
+            db, room.id, f"{current_user.name}님이 약속 자동 찾기를 {action}{tail}"
+        )
+    member_count = db.scalar(
+        select(func.count()).select_from(ChatRoomMember).where(ChatRoomMember.room_id == room.id)
+    )
+    last = bot_message or db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.room_id == room.id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(1)
+    ).first()
+    return {
+        "room": _serialize_room(room, last, member_count),
+        "bot_message": _serialize_message(bot_message) if bot_message else None,
+    }
 
 
 @app.delete("/chat/rooms/{room_id}")

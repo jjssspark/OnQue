@@ -27,7 +27,7 @@ def _seed_group(client, db_session, name="A팀", **group_kwargs):
     return group
 
 
-def _make_room(db_session, group_id, message_count, created_by, name="A사 방"):
+def _make_room(db_session, group_id, message_count, created_by, name="A사 방", commitment_scan=True):
     """ChatRoom.created_by도 NOT NULL FK라 채워야 한다.
 
     ChatMessage는 group_id 컬럼이 아예 없다(Task 1이 의도적으로 뺐다 — 그룹은
@@ -37,7 +37,9 @@ def _make_room(db_session, group_id, message_count, created_by, name="A사 방")
     "N번째로 처리된 방"이 아니라 "어떤 방인지"로 분기할 수 있어 쿼리 순서에
     의존하지 않는 테스트를 짤 수 있다.
     """
-    room = ChatRoom(group_id=group_id, name=name, created_by=created_by)
+    room = ChatRoom(
+        group_id=group_id, name=name, created_by=created_by, commitment_scan=commitment_scan
+    )
     db_session.add(room)
     db_session.commit()
     db_session.refresh(room)
@@ -114,6 +116,44 @@ def test_sweep_scans_room_at_threshold(client, db_session, monkeypatch):
 
     db_session.refresh(room)
     assert room.last_scanned_message_id is not None
+
+
+def test_sweep_skips_room_with_commitment_scan_off(client, db_session, monkeypatch):
+    """약속 찾기를 끈 방의 대화는 Gemini로 보내지 않는다."""
+    group = _seed_group(client, db_session)
+    off = _make_room(
+        db_session, group.id, 15, group.created_by, name="끈 방", commitment_scan=False
+    )
+    _make_room(db_session, group.id, 15, group.created_by, name="켠 방")
+    mock = _stub_extractor(monkeypatch, _SAMPLE)
+
+    scanned = commitment_service.maybe_sweep(db_session, group.id)
+
+    assert scanned == 1
+    mock.assert_called_once()
+    assert "[켠 방]" in mock.call_args.args[0]
+    assert "[끈 방]" not in mock.call_args.args[0]
+    db_session.refresh(off)
+    assert off.last_scanned_message_id is None
+
+
+def test_messages_written_while_off_are_never_scanned(client, db_session, monkeypatch):
+    """다시 켜도 끈 동안의 대화는 읽지 않는다. 끈 동안 한 말은 끈 상태를 믿고 한 말이다."""
+    group = _seed_group(client, db_session)
+    room = _make_room(
+        db_session, group.id, 20, group.created_by, name="끈 방", commitment_scan=False
+    )
+    last_id = db_session.scalars(
+        select(ChatMessage.id).where(ChatMessage.room_id == room.id).order_by(ChatMessage.id.desc())
+    ).first()
+
+    commitment_service.turn_commitment_scan(db_session, room, enabled=True)
+
+    assert room.commitment_scan is True
+    assert room.last_scanned_message_id == last_id
+    mock = _stub_extractor(monkeypatch, _SAMPLE)
+    assert commitment_service.maybe_sweep(db_session, group.id) == 0
+    mock.assert_not_called()
 
 
 def test_sweep_respects_cooldown(client, db_session, monkeypatch):

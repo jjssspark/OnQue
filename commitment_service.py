@@ -253,6 +253,28 @@ def _scan_room(db: Session, room: ChatRoom) -> ScanResult:
     return ScanResult(SCAN_DONE, scanned=len(messages), found=len(created))
 
 
+def turn_commitment_scan(db: Session, room: ChatRoom, *, enabled: bool) -> bool:
+    """방의 약속 자동 찾기를 켜거나 끈다. 실제로 바뀌었으면 True. 커밋은 호출부가 한다.
+
+    켤 때는 읽은 위치를 지금 마지막 메시지로 옮긴다. 끈 동안 한 말은 "안 읽힌다"고
+    믿고 한 말이라, 다시 켰다고 거슬러 올라가 읽으면 안 된다. 끄기 전에 쌓였지만
+    기준(15개)이 안 돼 아직 안 읽은 몇 개도 함께 건너뛴다. 그 정도는 놓쳐도 된다고 봤다.
+    """
+    if room.commitment_scan == enabled:
+        return False
+    if enabled:
+        latest = db.scalars(
+            select(ChatMessage.id)
+            .where(ChatMessage.room_id == room.id)
+            .order_by(ChatMessage.id.desc())
+            .limit(1)
+        ).first()
+        if latest is not None:
+            room.last_scanned_message_id = latest
+    room.commitment_scan = enabled
+    return True
+
+
 def maybe_sweep(db: Session, group_id: int) -> int:
     """요청에 편승해 돌리는 자율 점검. 스캔한 방 수를 돌려준다.
 
@@ -295,7 +317,7 @@ def maybe_sweep(db: Session, group_id: int) -> int:
         return 0
 
     rooms = db.execute(
-        select(ChatRoom).where(ChatRoom.group_id == group_id)
+        select(ChatRoom).where(ChatRoom.group_id == group_id, ChatRoom.commitment_scan.is_(True))
     ).scalars().all()
 
     scanned = 0

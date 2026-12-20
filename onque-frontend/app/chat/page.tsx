@@ -128,6 +128,10 @@ function ChatPageContent() {
     }
   };
 
+  const handleRoomChange = useCallback((changed: ChatRoomRecord) => {
+    setRooms((prev) => prev.map((r) => (r.id === changed.id ? changed : r)));
+  }, []);
+
   const handleMessageSent = useCallback(
     (roomId: number, message: ChatMessageRecord, aiMode: boolean) => {
       setRooms((prev) =>
@@ -288,6 +292,7 @@ function ChatPageContent() {
           onMessageSent={handleMessageSent}
           onMemberCountChange={handleMemberCountChange}
           onLeave={handleLeave}
+          onRoomChange={handleRoomChange}
         />
       )}
     </PageShell>
