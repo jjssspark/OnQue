@@ -914,6 +914,9 @@ def _delete_room_cascade(db: Session, room: ChatRoom) -> None:
         select(ChatRoomMember).where(ChatRoomMember.room_id == room.id)
     ).all():
         db.delete(member)
+    # 표 사이에 relationship()이 없어 SQLAlchemy가 지우는 순서를 모른다. 방을 먼저 지우면
+    # Postgres가 외래키 위반으로 거절한다(TS-045). flush는 커밋이 아니라 한 트랜잭션 그대로다.
+    db.flush()
     db.delete(room)
 
 
