@@ -311,3 +311,29 @@ def test_소진_응답은_경로가_달라도_같은_본문이다(client, monkey
 
     assert chat.status_code == assistant.status_code == 429
     assert chat.json()["error"] == assistant.json()["error"]
+
+
+def test_요약_1차_실패의_이유를_로그에_남긴다(monkeypatch, caplog):
+    """429가 아닌 실패는 재시도로 넘어간다. 이유를 안 남기면 503인지 깨진
+    응답인지 운영에서 알 길이 없다."""
+    from google.genai import errors as genai_errors
+
+    def overloaded(**kwargs):
+        raise genai_errors.ServerError(
+            503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}}
+        )
+
+    monkeypatch.setattr(gemini_service.client.models, "generate_content", overloaded)
+    grants = iter([True])
+
+    with caplog.at_level("WARNING"), pytest.raises(gemini_service.QuotaExceeded):
+        gemini_service.summarize_upload(
+            UploadFile(io.BytesIO(b"memo"), filename="memo.txt"),
+            "요약해줘",
+            claim=lambda: next(grants, False),
+        )
+
+    failure = next(r for r in caplog.records if getattr(r, "event", "") == "document.summarize.structured_failed")
+    # 기본 핸들러는 message만 출력하므로 이유가 message에 있어야 한다.
+    assert "ServerError" in failure.getMessage()
+    assert "503" in failure.getMessage()
