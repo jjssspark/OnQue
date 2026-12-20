@@ -26,6 +26,36 @@ jobs:
       # DB는 메모리 SQLite, Gemini는 가짜라 비밀값이 필요 없다(tests/conftest.py).
       - run: python -m pytest -q
 
+  # 운영 DB와 같은 PostgreSQL에서 한 번 더 돈다. SQLite는 외래키를 기본으로 검사하지 않아
+  # 방 삭제가 운영에서만 500이 나는 걸 놓쳤다(TS-045).
+  backend-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: onque_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/onque_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10

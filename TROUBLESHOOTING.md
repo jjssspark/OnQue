@@ -21,6 +21,7 @@
 
 | ID | 날짜 | 영역 | 문제 | 심각도 | 상태 |
 |---|---|---|---|---|---|
+| TS-045 | 2026-12-20 | BE/DB | 채팅방 삭제가 PostgreSQL에서 500. 멤버 행을 지우는 코드가 있었지만 relationship()이 없어 SQLAlchemy가 방을 먼저 지움. 테스트는 외래키를 검사하지 않는 SQLite에서만 돌아 못 잡음. 방을 지우기 전에 flush, CI에 PostgreSQL 테스트 추가 | High | 해결됨 |
 | TS-044 | 2026-12-18 | FE/모바일 | 좁은 화면에서 상세로 스크롤한 뒤 '목록으로'를 누르면 메뉴 링크가 눌림. 위에 붙은 메뉴 바 밑에 상세 첫 줄이 가려졌기 때문. jsdom 테스트는 통과했고 실제 브라우저에서만 드러남. 메뉴 바 높이를 재서 그만큼 띄워 스크롤 | Medium | 해결됨 |
 | TS-043 | 2026-12-18 | BE/성능 | 채팅방 목록의 N+1(방마다 마지막 메시지 질의)을 윈도우 함수 한 번으로 바꿨더니 질의는 9개에서 5개로 줄었는데 응답은 3.9ms에서 13.2ms로 느려짐. 방의 메시지를 전부 읽어 줄 세웠기 때문. 방별 최신 id 하위 질의로 바꾸고 정렬 기준을 인덱스와 맞춰 3.3ms | Medium | 해결됨 |
 | TS-042 | 2026-12-18 | BE/테스트 | 화면 색만 바꿨는데 CI에서 백엔드 테스트 2개가 실패. 앱은 한국 날짜를 쓰는데 테스트는 컴퓨터 날짜를 써서, 한국 시각 0시부터 9시 사이에 CI가 돌면 날짜가 하루 어긋남 | Low | 해결됨 (테스트도 앱과 같은 날짜 함수를 씀) |
@@ -72,6 +73,72 @@
 ---
 
 ## 기록
+
+## TS-045 · 채팅방 삭제가 PostgreSQL에서만 실패함
+
+| | |
+|---|---|
+| **날짜** | 2026-12-20 |
+| **영역** | BE / DB |
+| **심각도** | High (운영 DB가 PostgreSQL이라 운영에서도 방 삭제가 안 됐을 가능성이 큼) |
+| **상태** | 해결됨 |
+| **소요 시간** | 따로 재지 않음 |
+
+### 증상
+테스트를 PostgreSQL에서도 돌리게 바꾸자 SQLite에서는 통과하던 10개가 실패했다. 그중 방 삭제는 API가 500을 냈다.
+
+```
+sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "chat_rooms" violates foreign key constraint "chat_room_members_room_id_fkey" on table "chat_room_members"
+DETAIL:  Key (id)=(2) is still referenced from table "chat_room_members".
+[SQL: DELETE FROM chat_rooms WHERE chat_rooms.id = %(id)s::INTEGER]
+```
+
+### 재현 조건
+- 환경: 로컬 PostgreSQL 임시 DB(`onque_ci_test`), `TEST_DATABASE_URL`로 지정
+- 재현 절차: `createdb onque_ci_test && TEST_DATABASE_URL=postgresql://localhost/onque_ci_test pytest tests/test_chat_rooms.py`
+- 재현율: 매번. SQLite에서는 한 번도 안 남
+
+### 원인
+- **표면**: 방을 지울 때 그 방의 멤버 행이 아직 남아 있었다.
+- **근본**: `_delete_room_cascade`는 메시지와 멤버를 먼저 `db.delete()`하고 방을 `db.delete()`한다. 그런데 모델 사이에
+  `relationship()`이 없어서 SQLAlchemy는 이 행들 사이의 순서를 모른다. 한 번에 내보낼 때 방 DELETE를 멤버 DELETE보다
+  먼저 보냈다. 코드에 적힌 순서와 실제 SQL 순서가 달랐다.
+- **왜 지금까지 몰랐나**: 테스트는 메모리 SQLite에서만 돌았다. SQLite는 `PRAGMA foreign_keys=ON`을 켜지 않으면
+  외래키를 검사하지 않는다. 그래서 순서가 틀려도 통과했다.
+- **운영 영향**: 운영 DB(Neon)도 PostgreSQL이고 표는 같은 모델로 만들어졌으니 같은 500이 났을 것으로 본다.
+  운영에서 직접 방을 지워 보지는 않았다(확인 안 함).
+
+### 같이 나온 테스트 쪽 문제
+나머지 9개는 앱이 아니라 테스트 데이터 문제였다. 그룹을 만들지 않고 `group_id=1`, `2`로 고객사·약속을 바로 넣었다.
+그중 `test_commitment_rejects_unknown_status`는 PostgreSQL에서도 통과했지만, 상태 검사가 아니라 외래키 위반으로
+IntegrityError가 난 것이라 엉뚱한 이유로 통과하고 있었다.
+
+### 시도했지만 안 된 것
+| 시도 | 결과 | 왜 안 됐는가 |
+|---|---|---|
+| 코드에서 자식 행을 먼저 `db.delete()` (원래 코드) | PostgreSQL 실패 | 한 번에 flush할 때 SQLAlchemy가 순서를 정한다. relationship이 없으면 FK 순서를 모른다 |
+
+### 해결
+- 메시지·멤버를 지운 뒤 `db.flush()`로 먼저 DB에 보내고 방을 지운다. flush는 커밋이 아니라서 한 트랜잭션 그대로다.
+- `tests/conftest.py`: `TEST_DATABASE_URL`이 있으면 그 PostgreSQL로 돈다. DB 이름이 `_test`로 끝나지 않으면 시작하지 않는다
+  (테스트가 모든 표를 지우기 때문).
+- `two_groups` 픽스처를 만들어 그룹 1, 2를 실제로 넣고 쓴다.
+- CI에 `backend-postgres` 작업 추가(postgres:17 서비스).
+
+### 검증
+- [x] PostgreSQL 409개 통과, SQLite 409개 통과 (둘 다 TZ=UTC)
+- [x] 고치기 전 방 삭제 테스트 3개가 PostgreSQL에서 실패하는 것 확인
+- [ ] 운영에서 방 삭제는 해 보지 않았다
+
+### 추후 관리
+- `relationship()`이 없는 표끼리 한 번에 지우는 곳이 더 있는지 본다(그룹 삭제 등). PostgreSQL CI가 잡아 줄 것이다.
+- 로컬에서도 가끔 `TEST_DATABASE_URL`을 넣어 돌린다.
+
+### 배운 점
+테스트 DB와 운영 DB가 다르면 테스트가 통과해도 운영은 다를 수 있다. 특히 SQLite는 외래키를 기본으로 안 본다.
+"테스트 409개 통과"가 그동안 무엇을 보증하지 못했는지 알게 됐다.
+
+---
 
 ## TS-044 · 목록으로 버튼을 눌렀는데 메뉴 링크가 눌림
 

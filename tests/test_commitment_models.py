@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from models import Client, Commitment
 
 
-def test_client_name_unique_per_group(client, db_session):
+def test_client_name_unique_per_group(client, db_session, two_groups):
     db_session.add(Client(group_id=1, name="A사"))
     db_session.commit()
 
@@ -16,7 +16,7 @@ def test_client_name_unique_per_group(client, db_session):
     db_session.rollback()
 
 
-def test_same_client_name_allowed_in_other_group(client, db_session):
+def test_same_client_name_allowed_in_other_group(client, db_session, two_groups):
     db_session.add(Client(group_id=1, name="A사"))
     db_session.add(Client(group_id=2, name="A사"))
     db_session.commit()
@@ -24,7 +24,7 @@ def test_same_client_name_allowed_in_other_group(client, db_session):
     assert db_session.query(Client).count() == 2
 
 
-def test_commitment_defaults_to_proposed(client, db_session):
+def test_commitment_defaults_to_proposed(client, db_session, two_groups):
     c = Commitment(
         group_id=1,
         content="시안 3종 전달",
@@ -41,7 +41,7 @@ def test_commitment_defaults_to_proposed(client, db_session):
     assert c.confirmed_at is None
 
 
-def test_commitment_rejects_unknown_status(client, db_session):
+def test_commitment_rejects_unknown_status(client, db_session, two_groups):
     db_session.add(
         Commitment(
             group_id=1,
@@ -56,7 +56,7 @@ def test_commitment_rejects_unknown_status(client, db_session):
     db_session.rollback()
 
 
-def test_commitment_accepts_due_date_and_client(client, db_session):
+def test_commitment_accepts_due_date_and_client(client, db_session, two_groups):
     a = Client(group_id=1, name="A사")
     db_session.add(a)
     db_session.commit()
