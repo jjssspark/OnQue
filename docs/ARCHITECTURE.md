@@ -172,6 +172,7 @@ erDiagram
         integer group_id FK
         text name
         boolean ai_mode
+        boolean commitment_scan
         integer created_by FK
         integer last_scanned_message_id
     }

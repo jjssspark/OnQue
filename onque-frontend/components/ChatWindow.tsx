@@ -18,6 +18,7 @@ import {
 import {
   getChatMessages,
   sendChatMessage,
+  updateChatRoom,
   type ChatMessageRecord,
   type ChatRoomRecord,
 } from '@/lib/api';
@@ -30,6 +31,8 @@ type ChatWindowProps = {
   onMemberCountChange: (roomId: number, count: number) => void;
   /** 본인이 방을 나가면 목록에서도 빼야 한다. */
   onLeave: (roomId: number) => void;
+  /** 방 설정이 바뀌면 목록의 방도 같이 바꿔야 다시 열 때 옛 값이 안 보인다. */
+  onRoomChange: (room: ChatRoomRecord) => void;
 };
 
 function formatTime(iso: string): string {
@@ -42,6 +45,7 @@ export function ChatWindow({
   onMessageSent,
   onMemberCountChange,
   onLeave,
+  onRoomChange,
 }: ChatWindowProps) {
   const { user } = useAuth();
   const { applySnapshot, aiBudget, refresh } = useWorkspace();
@@ -50,6 +54,8 @@ export function ChatWindow({
 
   const [messages, setMessages] = useState<ChatMessageRecord[]>([]);
   const [aiMode, setAiMode] = useState(room.ai_mode);
+  const [commitmentScan, setCommitmentScan] = useState(room.commitment_scan);
+  const [savingScan, setSavingScan] = useState(false);
   const [memberCount, setMemberCount] = useState(room.member_count);
   const [showMembers, setShowMembers] = useState(false);
   const [input, setInput] = useState('');
@@ -107,6 +113,24 @@ export function ChatWindow({
     },
     [onMemberCountChange],
   );
+
+  const handleToggleScan = async () => {
+    if (savingScan) return;
+    setSavingScan(true);
+    setErrorMsg('');
+    try {
+      const result = await updateChatRoom(room.id, { commitment_scan: !commitmentScan });
+      setCommitmentScan(result.room.commitment_scan);
+      const notice = result.bot_message;
+      if (notice) setMessages((prev) => [...prev, notice]);
+      onRoomChange(result.room);
+    } catch (err: unknown) {
+      const reason = err instanceof Error ? ` ${err.message}` : '';
+      setErrorMsg(`약속 자동 찾기를 바꾸지 못했습니다.${reason}`);
+    } finally {
+      setSavingScan(false);
+    }
+  };
 
   const handleSend = async () => {
     const content = input.trim();
@@ -196,6 +220,29 @@ export function ChatWindow({
                 사람들끼리의 대화 · /help 로 AI 부르기
               </p>
             )}
+            {/* AI 비서와 따로 둔다. /exit는 "비서가 나간다"로 읽히지 "약속 찾기도 멈춘다"로 읽히지 않는다. */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={commitmentScan}
+              onClick={handleToggleScan}
+              disabled={savingScan}
+              className="mt-1.5 flex items-center gap-1.5 rounded text-[11px] font-semibold text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue disabled:opacity-60"
+            >
+              <span
+                className={`relative h-3.5 w-6 rounded-full transition-colors ${
+                  commitmentScan ? 'bg-blue' : 'bg-rule-strong'
+                }`}
+                aria-hidden
+              >
+                <span
+                  className={`absolute left-0 top-0.5 h-2.5 w-2.5 rounded-full bg-card-2 transition-transform ${
+                    commitmentScan ? 'translate-x-3' : 'translate-x-0.5'
+                  }`}
+                />
+              </span>
+              약속 자동 찾기 {commitmentScan ? '켜짐' : '꺼짐'}
+            </button>
           </div>
           <button
             type="button"

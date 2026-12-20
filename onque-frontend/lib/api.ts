@@ -134,6 +134,8 @@ export type ChatRoomRecord = {
   name: string;
   /** /help로 AI를 부른 상태. 방 전체에 공유된다. */
   ai_mode: boolean;
+  /** 이 방 대화에서 약속을 자동으로 찾는지. AI 비서와 따로 켜고 끈다. */
+  commitment_scan: boolean;
   member_count: number;
   created_at: string;
   /** 목록의 미리보기용. 아직 대화가 없으면 null. */
@@ -396,6 +398,13 @@ export function createChatRoom(groupId: number, name: string): Promise<ChatRoomR
     method: 'POST',
     body: JSON.stringify({ group_id: groupId, name }),
   });
+}
+
+export function updateChatRoom(
+  roomId: number,
+  changes: { commitment_scan: boolean },
+): Promise<{ room: ChatRoomRecord; bot_message: ChatMessageRecord | null }> {
+  return request(`/chat/rooms/${roomId}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
 
 export function deleteChatRoom(roomId: number): Promise<void> {
